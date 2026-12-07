@@ -1,0 +1,47 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Configuration } from 'webpack';
+import webpack from 'webpack';
+import HtmlWebpackPlugin from 'html-webpack-plugin';
+import { loadConfig } from '@composable/config';
+
+const appDir = path.dirname(fileURLToPath(import.meta.url));
+process.loadEnvFile(path.join(appDir, '..', '..', '.env'));
+const env = loadConfig(process.env);
+const { ModuleFederationPlugin } = webpack.container;
+
+// The shell runs on another origin, so the browser needs permission to load this remote's entry.
+const remoteEntryHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Cross-Origin-Resource-Policy': 'cross-origin',
+};
+
+const config: Configuration = {
+  entry: './src/index.ts',
+  output: { path: path.join(appDir, 'dist'), publicPath: 'auto', clean: true },
+  resolve: { extensions: ['.tsx', '.ts', '.js'] },
+  module: {
+    rules: [
+      {
+        test: /\.tsx?$/,
+        exclude: /node_modules/,
+        use: { loader: 'ts-loader', options: { transpileOnly: true } },
+      },
+    ],
+  },
+  plugins: [
+    new ModuleFederationPlugin({
+      name: 'checkout',
+      filename: 'remoteEntry.js',
+      exposes: { './App': './src/App.tsx' },
+      shared: {
+        react: { singleton: true },
+        'react-dom': { singleton: true },
+      },
+    }),
+    new HtmlWebpackPlugin({ template: './index.html' }),
+  ],
+  devServer: { port: env.CHECKOUT_REMOTE_PORT, headers: remoteEntryHeaders },
+};
+
+export default config;

@@ -9,6 +9,13 @@ const validEnv = {
   REDIS_PORT: '6379',
   REDIS_URL: 'redis://localhost:6379',
   LOG_LEVEL: 'info',
+  SHELL_PORT: '3000',
+  CART_REMOTE_PORT: '3001',
+  CATALOG_REMOTE_PORT: '3002',
+  CHECKOUT_REMOTE_PORT: '3003',
+  REMOTE_CART_URL: 'http://localhost:3001',
+  REMOTE_CATALOG_URL: 'http://localhost:3002',
+  REMOTE_CHECKOUT_URL: 'http://localhost:3003',
 };
 
 describe('loadConfig', () => {

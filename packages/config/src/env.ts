@@ -10,6 +10,13 @@ export const envSchema = z.object({
   REDIS_PORT: portSchema,
   REDIS_URL: z.string().min(1),
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'debug']),
+  SHELL_PORT: portSchema,
+  CART_REMOTE_PORT: portSchema,
+  CATALOG_REMOTE_PORT: portSchema,
+  CHECKOUT_REMOTE_PORT: portSchema,
+  REMOTE_CART_URL: z.url(),
+  REMOTE_CATALOG_URL: z.url(),
+  REMOTE_CHECKOUT_URL: z.url(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

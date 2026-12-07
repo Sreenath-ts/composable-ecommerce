@@ -1,0 +1,45 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Configuration } from 'webpack';
+import webpack from 'webpack';
+import HtmlWebpackPlugin from 'html-webpack-plugin';
+import { loadConfig } from '@composable/config';
+
+const appDir = path.dirname(fileURLToPath(import.meta.url));
+process.loadEnvFile(path.join(appDir, '..', '..', '.env'));
+const env = loadConfig(process.env);
+const { ModuleFederationPlugin } = webpack.container;
+
+const config: Configuration = {
+  entry: './src/index.ts',
+  output: { path: path.join(appDir, 'dist'), publicPath: 'auto', clean: true },
+  resolve: { extensions: ['.tsx', '.ts', '.js'] },
+  module: {
+    rules: [
+      {
+        test: /\.tsx?$/,
+        exclude: /node_modules/,
+        use: { loader: 'ts-loader', options: { transpileOnly: true } },
+      },
+    ],
+  },
+  plugins: [
+    new ModuleFederationPlugin({
+      name: 'shell',
+      remotes: {
+        cart: `cart@${env.REMOTE_CART_URL}/remoteEntry.js`,
+        catalog: `catalog@${env.REMOTE_CATALOG_URL}/remoteEntry.js`,
+        checkout: `checkout@${env.REMOTE_CHECKOUT_URL}/remoteEntry.js`,
+      },
+      shared: {
+        react: { singleton: true },
+        'react-dom': { singleton: true },
+        'react-router-dom': { singleton: true },
+      },
+    }),
+    new HtmlWebpackPlugin({ template: './index.html' }),
+  ],
+  devServer: { port: env.SHELL_PORT, historyApiFallback: true },
+};
+
+export default config;
