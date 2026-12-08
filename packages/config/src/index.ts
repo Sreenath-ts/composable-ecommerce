@@ -1,3 +1,8 @@
 // The .js extension is required by NodeNext module resolution, even though the source is .ts.
 export { envSchema, loadConfig } from './env.js';
-export type { AppEnv, EnvSource } from './env.js';
+export type { AppEnv } from './env.js';
+export { authEnvSchema, loadAuthConfig } from './auth-env.js';
+export type { AuthEnv } from './auth-env.js';
+export { gatewayEnvSchema, loadGatewayConfig } from './gateway-env.js';
+export type { GatewayEnv } from './gateway-env.js';
+export type { EnvSource } from './parse-env.js';

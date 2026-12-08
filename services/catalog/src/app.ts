@@ -22,6 +22,22 @@ export function createApp(repository: ProductRepository): Express {
 // so the unused next argument has to stay.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
+  const clientStatus = clientErrorStatus(error);
+  if (clientStatus !== null) {
+    res.status(clientStatus).json(fail('Malformed request'));
+    return;
+  }
   console.error('Unhandled catalog error', error);
   res.status(500).json(fail('Internal server error'));
 };
+
+// Body parsers attach a 4xx status to the error they throw; that is the client's fault, not ours.
+function clientErrorStatus(error: unknown): number | null {
+  if (typeof error === 'object' && error !== null && 'status' in error) {
+    const { status } = error;
+    if (typeof status === 'number' && status >= 400 && status < 500) {
+      return status;
+    }
+  }
+  return null;
+}

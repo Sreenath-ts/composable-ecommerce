@@ -1,6 +1,9 @@
 import { z } from 'zod';
+import { parseEnv, type EnvSource } from './parse-env.js';
 
-const portSchema = z.coerce.number().int().min(1).max(65535);
+export type { EnvSource };
+
+export const portSchema = z.coerce.number().int().min(1).max(65535);
 
 export const envSchema = z.object({
   MONGO_ROOT_USERNAME: z.string().min(1),
@@ -22,17 +25,6 @@ export const envSchema = z.object({
 
 export type AppEnv = z.infer<typeof envSchema>;
 
-export type EnvSource = Readonly<Record<string, string | undefined>>;
-
-// Throws instead of calling process.exit so each entry point decides how to stop.
 export function loadConfig(source: EnvSource): AppEnv {
-  const result = envSchema.safeParse(source);
-  if (result.success) {
-    return result.data;
-  }
-
-  const problems = result.error.issues.map(
-    (issue) => `  ${issue.path.join('.')}: ${issue.message}`,
-  );
-  throw new Error(`Invalid environment configuration:\n${problems.join('\n')}`);
+  return parseEnv(envSchema, source);
 }

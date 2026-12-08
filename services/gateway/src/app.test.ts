@@ -1,0 +1,201 @@
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+import type { GatewayEnv } from '@composable/config';
+import { verifyUserHeaders } from '@composable/internal-auth';
+import express from 'express';
+import jwt from 'jsonwebtoken';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from './app.js';
+
+const JWT_SECRET = 'j'.repeat(32);
+const SIGNING_KEY = 's'.repeat(32);
+const FRONTEND = 'http://localhost:3000';
+const USER_ID = '6b178200e2a6445bf376e027';
+
+// Stands in for auth and catalog: answers with the headers and path it received.
+function startUpstream(): Promise<{ url: string; server: Server }> {
+  const upstream = express();
+  upstream.use((req, res) => {
+    res.json({ path: req.originalUrl, headers: req.headers });
+  });
+  return new Promise((resolve) => {
+    const server = upstream.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as AddressInfo;
+      resolve({ url: `http://127.0.0.1:${port}`, server });
+    });
+  });
+}
+
+function baseConfig(upstreamUrl: string, overrides: Partial<GatewayEnv> = {}): GatewayEnv {
+  return {
+    GATEWAY_PORT: 4000,
+    REDIS_URL: 'unused-in-tests',
+    JWT_SECRET,
+    GATEWAY_SIGNING_KEY: SIGNING_KEY,
+    FRONTEND_ORIGIN: FRONTEND,
+    RATE_LIMIT_WINDOW_MS: 60_000,
+    RATE_LIMIT_MAX: 1000,
+    SERVICE_URL_AUTH: upstreamUrl,
+    SERVICE_URL_CATALOG: upstreamUrl,
+    ...overrides,
+  };
+}
+
+function accessCookie(
+  sub: string,
+  secret = JWT_SECRET,
+  expiresIn: string | number = '15m',
+): string {
+  const token = jwt.sign({ sub }, secret, { algorithm: 'HS256', expiresIn: expiresIn as '15m' });
+  return `access_token=${token}`;
+}
+
+let upstream: { url: string; server: Server };
+let app: ReturnType<typeof createApp>;
+
+beforeAll(async () => {
+  upstream = await startUpstream();
+  app = createApp({ config: baseConfig(upstream.url) });
+});
+
+afterAll(() => {
+  upstream.server.close();
+});
+
+describe('health', () => {
+  it('answers without a cookie and without going upstream', async () => {
+    const response = await request(app).get('/health');
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual({ status: 'ok' });
+  });
+});
+
+describe('security headers and CORS', () => {
+  it('sets helmet headers on responses', async () => {
+    const response = await request(app).get('/health');
+
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('allows the configured frontend origin with credentials', async () => {
+    const response = await request(app).get('/api/catalog/products').set('Origin', FRONTEND);
+
+    expect(response.headers['access-control-allow-origin']).toBe(FRONTEND);
+    expect(response.headers['access-control-allow-credentials']).toBe('true');
+  });
+
+  // The gateway still answers the request; the browser refuses it because the allowed origin
+  // in the header does not match the page's origin.
+  it('never echoes a foreign origin back', async () => {
+    const response = await request(app)
+      .get('/api/catalog/products')
+      .set('Origin', 'https://evil.example');
+
+    expect(response.headers['access-control-allow-origin']).not.toBe('https://evil.example');
+  });
+});
+
+describe('routing and identity', () => {
+  it('proxies a public route to its upstream with the path unchanged', async () => {
+    const response = await request(app).get('/api/catalog/products?limit=5');
+
+    expect(response.status).toBe(200);
+    expect(response.body.path).toBe('/api/catalog/products?limit=5');
+  });
+
+  it('returns 401 on a protected route without a valid access cookie', async () => {
+    const response = await request(app).get('/api/auth/me');
+
+    expect(response.status).toBe(401);
+    expect(response.body.error).toBe('Sign in required');
+  });
+
+  it('returns 401 for an expired access token', async () => {
+    const expired = accessCookie(USER_ID, JWT_SECRET, -10);
+
+    const response = await request(app).get('/api/auth/me').set('Cookie', expired);
+
+    expect(response.status).toBe(401);
+  });
+
+  it('returns 401 for a token signed with a different secret', async () => {
+    const forged = accessCookie(USER_ID, 'x'.repeat(32));
+
+    const response = await request(app).get('/api/auth/me').set('Cookie', forged);
+
+    expect(response.status).toBe(401);
+  });
+
+  it('forwards a verifiable signed user id on a protected route', async () => {
+    const response = await request(app).get('/api/auth/me').set('Cookie', accessCookie(USER_ID));
+
+    expect(response.status).toBe(200);
+    expect(verifyUserHeaders(response.body.headers, SIGNING_KEY)).toBe(USER_ID);
+  });
+
+  it('strips a client-sent user id before it reaches an upstream', async () => {
+    const response = await request(app)
+      .get('/api/catalog/products')
+      .set('X-User-Id', 'admin-forged');
+
+    expect(response.body.headers['x-user-id']).toBeUndefined();
+    expect(response.body.headers['x-user-signature']).toBeUndefined();
+  });
+
+  it('replaces a forged user id with the verified one on a protected route', async () => {
+    const response = await request(app)
+      .get('/api/auth/me')
+      .set('Cookie', accessCookie(USER_ID))
+      .set('X-User-Id', 'admin-forged');
+
+    expect(response.body.headers['x-user-id']).toBe(USER_ID);
+    expect(verifyUserHeaders(response.body.headers, SIGNING_KEY)).toBe(USER_ID);
+  });
+
+  it('returns 502 when the upstream is unreachable', async () => {
+    const deadApp = createApp({ config: baseConfig('http://127.0.0.1:1') });
+
+    const response = await request(deadApp).get('/api/catalog/products');
+
+    expect(response.status).toBe(502);
+    expect(response.body.error).toBe('Upstream service unavailable');
+  });
+});
+
+describe('request id', () => {
+  it('keeps a safe incoming id and forwards it upstream', async () => {
+    const response = await request(app)
+      .get('/api/catalog/products')
+      .set('X-Request-Id', 'trace-42');
+
+    expect(response.headers['x-request-id']).toBe('trace-42');
+    expect(response.body.headers['x-request-id']).toBe('trace-42');
+  });
+
+  it('replaces an unsafe incoming id with a generated one', async () => {
+    const response = await request(app)
+      .get('/api/catalog/products')
+      .set('X-Request-Id', 'bad id with spaces');
+
+    expect(response.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});
+
+describe('rate limit', () => {
+  it('returns 429 once the window limit is used up', async () => {
+    const limitedApp = createApp({
+      config: baseConfig(upstream.url, { RATE_LIMIT_MAX: 3 }),
+    });
+
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const response = await request(limitedApp).get('/api/catalog/products');
+      statuses.push(response.status);
+    }
+
+    expect(statuses).toEqual([200, 200, 200, 429]);
+  });
+});
