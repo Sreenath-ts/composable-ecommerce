@@ -1,0 +1,63 @@
+import type { ProductCategory, ProductDto } from '@composable/shared-types';
+import { Types } from 'mongoose';
+import { ProductModel } from '../models/product.model.js';
+import { toProductDto } from './product.mapper.js';
+import type { ProductRecord } from './product.record.js';
+
+export interface ProductListQuery {
+  category?: ProductCategory;
+  minPricePaise?: number;
+  maxPricePaise?: number;
+  // Exclusive lower bound on _id, used as the cursor position.
+  afterId?: string;
+  limit: number;
+}
+
+// The interface is what the HTTP layer depends on, so route tests can swap storage out.
+export interface ProductRepository {
+  list(query: ProductListQuery): Promise<ProductDto[]>;
+  findBySlug(slug: string): Promise<ProductDto | null>;
+}
+
+export function createMongooseProductRepository(): ProductRepository {
+  return {
+    async list(query) {
+      const records = await ProductModel.find(buildListFilter(query))
+        .sort({ _id: 1 })
+        .limit(query.limit)
+        .lean<ProductRecord[]>();
+      return records.map(toProductDto);
+    },
+
+    async findBySlug(slug) {
+      const record = await ProductModel.findOne({ slug }).lean<ProductRecord>();
+      return record ? toProductDto(record) : null;
+    },
+  };
+}
+
+// Filtering on category queries the base collection; the discriminator adds no extra query.
+function buildListFilter(query: ProductListQuery): Record<string, unknown> {
+  const filter: Record<string, unknown> = {};
+
+  if (query.category !== undefined) {
+    filter.category = query.category;
+  }
+
+  const priceRange: Record<string, number> = {};
+  if (query.minPricePaise !== undefined) {
+    priceRange.$gte = query.minPricePaise;
+  }
+  if (query.maxPricePaise !== undefined) {
+    priceRange.$lte = query.maxPricePaise;
+  }
+  if (Object.keys(priceRange).length > 0) {
+    filter.basePricePaise = priceRange;
+  }
+
+  if (query.afterId !== undefined) {
+    filter._id = { $gt: new Types.ObjectId(query.afterId) };
+  }
+
+  return filter;
+}

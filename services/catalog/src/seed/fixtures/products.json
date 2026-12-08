@@ -1,0 +1,382 @@
+[
+  {
+    "category": "apparel",
+    "name": "Classic Cotton Crew Tee",
+    "slug": "classic-cotton-crew-tee",
+    "description": "Everyday crew-neck tee in combed cotton.",
+    "basePricePaise": 49900,
+    "material": "100% combed cotton",
+    "careInstructions": "Machine wash cold, dry flat",
+    "variants": [
+      { "sku": "TEE-CREW-S-BLK", "optionValues": { "size": "S", "colour": "black" } },
+      { "sku": "TEE-CREW-M-BLK", "optionValues": { "size": "M", "colour": "black" } },
+      {
+        "sku": "TEE-CREW-XL-WHT",
+        "optionValues": { "size": "XL", "colour": "white" },
+        "priceOverridePaise": 52900
+      }
+    ],
+    "attributes": { "fit": "regular", "gsm": 180 }
+  },
+  {
+    "category": "apparel",
+    "name": "Slim Denim Jeans",
+    "slug": "slim-denim-jeans",
+    "description": "Stretch denim with a slim taper.",
+    "basePricePaise": 189900,
+    "material": "98% cotton, 2% elastane",
+    "careInstructions": "Wash inside out, cold water",
+    "variants": [
+      { "sku": "JEAN-SLIM-30-IND", "optionValues": { "waist": "30", "wash": "indigo" } },
+      { "sku": "JEAN-SLIM-32-IND", "optionValues": { "waist": "32", "wash": "indigo" } }
+    ],
+    "attributes": { "fit": "slim", "stretch": true }
+  },
+  {
+    "category": "apparel",
+    "name": "Merino Wool Sweater",
+    "slug": "merino-wool-sweater",
+    "description": "Fine-gauge merino pullover for cool evenings.",
+    "basePricePaise": 329900,
+    "material": "100% merino wool",
+    "careInstructions": "Hand wash, lay flat to dry",
+    "variants": [
+      { "sku": "SWT-MER-M-NAV", "optionValues": { "size": "M", "colour": "navy" } },
+      { "sku": "SWT-MER-L-NAV", "optionValues": { "size": "L", "colour": "navy" } }
+    ],
+    "attributes": { "fit": "relaxed", "gsm": 240 }
+  },
+  {
+    "category": "apparel",
+    "name": "Lightweight Rain Jacket",
+    "slug": "lightweight-rain-jacket",
+    "description": "Packable shell with taped seams.",
+    "basePricePaise": 499900,
+    "material": "100% recycled polyester",
+    "careInstructions": "Machine wash warm, no fabric softener",
+    "variants": [
+      { "sku": "JKT-RAIN-M-GRN", "optionValues": { "size": "M", "colour": "green" } },
+      { "sku": "JKT-RAIN-L-GRN", "optionValues": { "size": "L", "colour": "green" } }
+    ],
+    "attributes": { "waterproof": true, "packable": true }
+  },
+  {
+    "category": "apparel",
+    "name": "Linen Button-Down Shirt",
+    "slug": "linen-button-down-shirt",
+    "description": "Breathable linen shirt for warm days.",
+    "basePricePaise": 159900,
+    "material": "100% linen",
+    "careInstructions": "Machine wash gentle, iron while damp",
+    "variants": [
+      { "sku": "SHR-LIN-M-SKY", "optionValues": { "size": "M", "colour": "sky blue" } },
+      { "sku": "SHR-LIN-L-SKY", "optionValues": { "size": "L", "colour": "sky blue" } }
+    ],
+    "attributes": { "fit": "regular", "sleeve": "long" }
+  },
+  {
+    "category": "apparel",
+    "name": "Running Shorts",
+    "slug": "running-shorts",
+    "description": "Quick-dry shorts with a built-in liner.",
+    "basePricePaise": 89900,
+    "material": "92% polyester, 8% elastane",
+    "careInstructions": "Machine wash cold, do not bleach",
+    "variants": [
+      { "sku": "SHO-RUN-M-BLK", "optionValues": { "size": "M", "colour": "black" } },
+      { "sku": "SHO-RUN-S-BLK", "optionValues": { "size": "S", "colour": "black" } }
+    ],
+    "attributes": { "liner": true, "inseam": 7 }
+  },
+  {
+    "category": "apparel",
+    "name": "Fleece Zip Hoodie",
+    "slug": "fleece-zip-hoodie",
+    "description": "Soft brushed fleece with a full zip.",
+    "basePricePaise": 259900,
+    "material": "100% polyester fleece",
+    "careInstructions": "Machine wash cold, tumble dry low",
+    "variants": [
+      { "sku": "HOD-FLC-M-GRY", "optionValues": { "size": "M", "colour": "grey" } },
+      { "sku": "HOD-FLC-XL-GRY", "optionValues": { "size": "XL", "colour": "grey" } }
+    ],
+    "attributes": { "fit": "regular", "hood": true }
+  },
+  {
+    "category": "apparel",
+    "name": "Chino Trousers",
+    "slug": "chino-trousers",
+    "description": "Tailored cotton chinos for work and weekends.",
+    "basePricePaise": 169900,
+    "material": "97% cotton, 3% elastane",
+    "careInstructions": "Machine wash cold, line dry",
+    "variants": [
+      { "sku": "CHN-TAP-32-KHA", "optionValues": { "waist": "32", "colour": "khaki" } },
+      { "sku": "CHN-TAP-34-KHA", "optionValues": { "waist": "34", "colour": "khaki" } }
+    ],
+    "attributes": { "fit": "tapered", "stretch": true }
+  },
+  {
+    "category": "apparel",
+    "name": "Organic Cotton Socks Pack",
+    "slug": "organic-cotton-socks-pack",
+    "description": "Three pairs of cushioned crew socks.",
+    "basePricePaise": 69900,
+    "material": "70% organic cotton, 30% nylon",
+    "careInstructions": "Machine wash warm",
+    "variants": [
+      { "sku": "SCK-ORG-M-MIX", "optionValues": { "size": "M", "colour": "mixed" } },
+      { "sku": "SCK-ORG-L-MIX", "optionValues": { "size": "L", "colour": "mixed" } }
+    ],
+    "attributes": { "pairs": 3, "cushioned": true }
+  },
+  {
+    "category": "apparel",
+    "name": "Canvas Field Cap",
+    "slug": "canvas-field-cap",
+    "description": "Six-panel cap with an adjustable strap.",
+    "basePricePaise": 39900,
+    "material": "100% cotton canvas",
+    "careInstructions": "Spot clean",
+    "variants": [
+      { "sku": "CAP-CAN-ONE-OLV", "optionValues": { "size": "one size", "colour": "olive" } },
+      { "sku": "CAP-CAN-ONE-TAN", "optionValues": { "size": "one size", "colour": "tan" } }
+    ],
+    "attributes": { "adjustable": true, "panels": 6 }
+  },
+  {
+    "category": "electronics",
+    "name": "Wireless Noise-Cancelling Headphones",
+    "slug": "wireless-noise-cancelling-headphones",
+    "description": "Over-ear headphones with adaptive noise cancelling.",
+    "basePricePaise": 1299900,
+    "warrantyMonths": 24,
+    "voltage": "100-240V",
+    "variants": [
+      { "sku": "HPH-NC-BLK", "optionValues": { "colour": "black" } },
+      { "sku": "HPH-NC-SLV", "optionValues": { "colour": "silver" }, "priceOverridePaise": 1349900 }
+    ],
+    "attributes": { "connectivity": "bluetooth", "batteryHours": 30 }
+  },
+  {
+    "category": "electronics",
+    "name": "Smart LED Desk Lamp",
+    "slug": "smart-led-desk-lamp",
+    "description": "Dimmable lamp with colour temperature control.",
+    "basePricePaise": 399900,
+    "warrantyMonths": 12,
+    "voltage": "220-240V",
+    "variants": [{ "sku": "LMP-DSK-WHT", "optionValues": { "colour": "white" } }],
+    "attributes": { "connectivity": "wifi", "dimmable": true }
+  },
+  {
+    "category": "electronics",
+    "name": "Portable Bluetooth Speaker",
+    "slug": "portable-bluetooth-speaker",
+    "description": "Waterproof speaker with 12-hour battery.",
+    "basePricePaise": 779900,
+    "warrantyMonths": 12,
+    "voltage": "5V USB-C",
+    "variants": [
+      { "sku": "SPK-PRT-BLU", "optionValues": { "colour": "blue" } },
+      { "sku": "SPK-PRT-RED", "optionValues": { "colour": "red" } }
+    ],
+    "attributes": { "connectivity": "bluetooth", "ipRating": "IPX7" }
+  },
+  {
+    "category": "electronics",
+    "name": "4K Action Camera",
+    "slug": "4k-action-camera",
+    "description": "Rugged camera with image stabilisation.",
+    "basePricePaise": 1899900,
+    "warrantyMonths": 12,
+    "voltage": "5V USB-C",
+    "variants": [{ "sku": "CAM-ACT-4K-BLK", "optionValues": { "bundle": "standard" } }],
+    "attributes": { "resolution": "4K", "waterproof": true }
+  },
+  {
+    "category": "electronics",
+    "name": "Mechanical Keyboard",
+    "slug": "mechanical-keyboard",
+    "description": "Hot-swappable keyboard with an aluminium frame.",
+    "basePricePaise": 689900,
+    "warrantyMonths": 24,
+    "voltage": "5V USB-C",
+    "variants": [
+      { "sku": "KBD-MEC-BRN", "optionValues": { "switch": "brown" } },
+      { "sku": "KBD-MEC-BLU", "optionValues": { "switch": "blue" } }
+    ],
+    "attributes": { "layout": "75%", "backlight": "RGB" }
+  },
+  {
+    "category": "electronics",
+    "name": "USB-C Charger 65W",
+    "slug": "usb-c-charger-65w",
+    "description": "Compact GaN charger for laptops and phones.",
+    "basePricePaise": 399900,
+    "warrantyMonths": 18,
+    "voltage": "100-240V",
+    "variants": [{ "sku": "CHG-GAN-65-WHT", "optionValues": { "colour": "white" } }],
+    "attributes": { "ports": 3, "powerWatts": 65 }
+  },
+  {
+    "category": "electronics",
+    "name": "Fitness Tracker Watch",
+    "slug": "fitness-tracker-watch",
+    "description": "Heart rate and sleep tracking with GPS.",
+    "basePricePaise": 899900,
+    "warrantyMonths": 12,
+    "voltage": "5V USB",
+    "variants": [
+      { "sku": "WCH-FIT-BLK", "optionValues": { "strap": "black" } },
+      { "sku": "WCH-FIT-ORG", "optionValues": { "strap": "orange" } }
+    ],
+    "attributes": { "gps": true, "waterResistance": "5ATM" }
+  },
+  {
+    "category": "electronics",
+    "name": "Wi-Fi Mesh Router",
+    "slug": "wifi-mesh-router",
+    "description": "Dual-band mesh node for whole-home coverage.",
+    "basePricePaise": 999900,
+    "warrantyMonths": 36,
+    "voltage": "100-240V",
+    "variants": [{ "sku": "RTR-MSH-2PK", "optionValues": { "pack": "2-pack" } }],
+    "attributes": { "standard": "Wi-Fi 6", "coverageSqFt": 4000 }
+  },
+  {
+    "category": "electronics",
+    "name": "Portable SSD 1TB",
+    "slug": "portable-ssd-1tb",
+    "description": "Pocket-sized solid state drive with USB 3.2.",
+    "basePricePaise": 879900,
+    "warrantyMonths": 36,
+    "voltage": "5V USB-C",
+    "variants": [{ "sku": "SSD-PRT-1TB", "optionValues": { "capacity": "1TB" } }],
+    "attributes": { "readMbps": 1050, "shockResistant": true }
+  },
+  {
+    "category": "electronics",
+    "name": "Smart Thermostat",
+    "slug": "smart-thermostat",
+    "description": "Learns your schedule and saves energy.",
+    "basePricePaise": 1249900,
+    "warrantyMonths": 24,
+    "voltage": "24V AC",
+    "variants": [{ "sku": "THM-SMT-STL", "optionValues": { "finish": "stainless" } }],
+    "attributes": { "connectivity": "wifi", "occupancySensing": true }
+  },
+  {
+    "category": "grocery",
+    "name": "Basmati Rice Premium",
+    "slug": "basmati-rice-premium",
+    "description": "Long-grain aged basmati rice.",
+    "basePricePaise": 42000,
+    "weightGrams": 5000,
+    "expiresOn": "2027-12-31T00:00:00.000Z",
+    "variants": [{ "sku": "RCE-BAS-5KG", "optionValues": { "pack": "5 kg" } }],
+    "attributes": { "origin": "India", "organic": false }
+  },
+  {
+    "category": "grocery",
+    "name": "Cold-Pressed Olive Oil",
+    "slug": "cold-pressed-olive-oil",
+    "description": "Extra virgin olive oil in a dark glass bottle.",
+    "basePricePaise": 85000,
+    "weightGrams": 750,
+    "expiresOn": "2027-06-30T00:00:00.000Z",
+    "variants": [{ "sku": "OIL-OLV-750", "optionValues": { "size": "750 ml" } }],
+    "attributes": { "origin": "Spain", "organic": true }
+  },
+  {
+    "category": "grocery",
+    "name": "Whole Wheat Flour",
+    "slug": "whole-wheat-flour",
+    "description": "Stone-ground atta for soft chapatis.",
+    "basePricePaise": 28000,
+    "weightGrams": 5000,
+    "expiresOn": "2027-03-31T00:00:00.000Z",
+    "variants": [{ "sku": "FLR-WHT-5KG", "optionValues": { "pack": "5 kg" } }],
+    "attributes": { "origin": "India", "stoneGround": true }
+  },
+  {
+    "category": "grocery",
+    "name": "Dark Chocolate 70%",
+    "slug": "dark-chocolate-70",
+    "description": "Single-origin bar with low sugar.",
+    "basePricePaise": 22000,
+    "weightGrams": 100,
+    "expiresOn": "2027-09-30T00:00:00.000Z",
+    "variants": [{ "sku": "CHC-DRK-70-100", "optionValues": { "size": "100 g" } }],
+    "attributes": { "cocoaPercent": 70, "vegan": true }
+  },
+  {
+    "category": "grocery",
+    "name": "Organic Green Tea",
+    "slug": "organic-green-tea",
+    "description": "Loose-leaf sencha from the first flush.",
+    "basePricePaise": 47500,
+    "weightGrams": 100,
+    "expiresOn": "2027-05-31T00:00:00.000Z",
+    "variants": [{ "sku": "TEA-GRN-100", "optionValues": { "size": "100 g" } }],
+    "attributes": { "origin": "Japan", "organic": true }
+  },
+  {
+    "category": "grocery",
+    "name": "Almond Butter Crunchy",
+    "slug": "almond-butter-crunchy",
+    "description": "Roasted almonds ground with a little salt.",
+    "basePricePaise": 59900,
+    "weightGrams": 340,
+    "expiresOn": "2027-02-28T00:00:00.000Z",
+    "variants": [{ "sku": "ABT-CRU-340", "optionValues": { "size": "340 g" } }],
+    "attributes": { "glutenFree": true, "addedSugar": false }
+  },
+  {
+    "category": "grocery",
+    "name": "Rolled Oats",
+    "slug": "rolled-oats",
+    "description": "Whole-grain oats for porridge and bakes.",
+    "basePricePaise": 24900,
+    "weightGrams": 1000,
+    "expiresOn": "2027-08-31T00:00:00.000Z",
+    "variants": [{ "sku": "OAT-ROL-1KG", "optionValues": { "size": "1 kg" } }],
+    "attributes": { "wholeGrain": true, "glutenFree": false }
+  },
+  {
+    "category": "grocery",
+    "name": "Himalayan Pink Salt",
+    "slug": "himalayan-pink-salt",
+    "description": "Coarse rock salt for grinders.",
+    "basePricePaise": 15000,
+    "weightGrams": 500,
+    "expiresOn": "2029-01-31T00:00:00.000Z",
+    "variants": [{ "sku": "SLT-PNK-500", "optionValues": { "size": "500 g" } }],
+    "attributes": { "origin": "Pakistan", "iodised": false }
+  },
+  {
+    "category": "grocery",
+    "name": "Mixed Nuts Roasted",
+    "slug": "mixed-nuts-roasted",
+    "description": "Almonds, cashews and walnuts, lightly salted.",
+    "basePricePaise": 74900,
+    "weightGrams": 500,
+    "expiresOn": "2027-04-30T00:00:00.000Z",
+    "variants": [
+      { "sku": "NUT-MIX-500-SLT", "optionValues": { "flavour": "lightly salted" } },
+      { "sku": "NUT-MIX-500-UNS", "optionValues": { "flavour": "unsalted" } }
+    ],
+    "attributes": { "roasted": true, "vegan": true }
+  },
+  {
+    "category": "grocery",
+    "name": "Honey Raw Wildflower",
+    "slug": "honey-raw-wildflower",
+    "description": "Unfiltered honey from mixed wildflowers.",
+    "basePricePaise": 64000,
+    "weightGrams": 500,
+    "expiresOn": "2028-06-30T00:00:00.000Z",
+    "variants": [{ "sku": "HNY-RAW-500", "optionValues": { "size": "500 g" } }],
+    "attributes": { "raw": true, "origin": "India" }
+  }
+]

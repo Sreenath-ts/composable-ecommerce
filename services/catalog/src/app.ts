@@ -1,0 +1,27 @@
+import express, { type ErrorRequestHandler, type Express } from 'express';
+import { fail } from './http/envelope.js';
+import type { ProductRepository } from './repository/product.repository.js';
+import { createProductsRouter } from './routes/products.router.js';
+
+export function createApp(repository: ProductRepository): Express {
+  const app = express();
+  app.disable('x-powered-by');
+
+  app.use('/api/catalog', createProductsRouter(repository));
+
+  app.use((_req, res) => {
+    res.status(404).json(fail('Route not found'));
+  });
+
+  app.use(errorHandler);
+  return app;
+}
+
+// Logs the real error server-side; the client gets a generic message so internals stay hidden.
+// Express treats a handler as an error handler only when it declares four parameters,
+// so the unused next argument has to stay.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
+  console.error('Unhandled catalog error', error);
+  res.status(500).json(fail('Internal server error'));
+};
