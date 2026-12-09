@@ -5,4 +5,6 @@ export { authEnvSchema, loadAuthConfig } from './auth-env.js';
 export type { AuthEnv } from './auth-env.js';
 export { gatewayEnvSchema, loadGatewayConfig } from './gateway-env.js';
 export type { GatewayEnv } from './gateway-env.js';
+export { inventoryEnvSchema, loadInventoryConfig } from './inventory-env.js';
+export type { InventoryEnv } from './inventory-env.js';
 export type { EnvSource } from './parse-env.js';
