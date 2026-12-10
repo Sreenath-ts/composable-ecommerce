@@ -35,8 +35,14 @@ export async function startConsumer(
 
 async function ensureGroup(redis: Redis, settings: ConsumerSettings): Promise<void> {
   try {
-    // Start at 0 so a group created later still receives entries written before it existed.
-    await redis.xgroup('CREATE', settings.stream, settings.group, '0', 'MKSTREAM');
+    // Defaults to 0 so a group created later still receives entries written before it existed.
+    await redis.xgroup(
+      'CREATE',
+      settings.stream,
+      settings.group,
+      settings.startId ?? '0',
+      'MKSTREAM',
+    );
   } catch (error) {
     if (!describeError(error).includes('BUSYGROUP')) {
       throw error;

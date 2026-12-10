@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadAuthConfig } from './auth-env.js';
 import { loadGatewayConfig } from './gateway-env.js';
 import { loadInventoryConfig } from './inventory-env.js';
+import { loadRealtimeConfig } from './realtime-env.js';
 
 const SECRET = 'x'.repeat(32);
 
@@ -70,6 +71,38 @@ describe('loadGatewayConfig', () => {
   it('rejects a frontend origin that is not a URL', () => {
     expect(() => loadGatewayConfig({ ...gatewayEnv, FRONTEND_ORIGIN: 'localhost' })).toThrow(
       /FRONTEND_ORIGIN/,
+    );
+  });
+});
+
+const realtimeEnv = {
+  REALTIME_PORT: '4007',
+  REDIS_URL: 'redis://localhost:6379',
+  JWT_SECRET: SECRET,
+  FRONTEND_ORIGIN: 'http://localhost:3000',
+  SERVICE_URL_INVENTORY: 'http://localhost:4004',
+  STREAM_ORDERS: 'stream:orders',
+  STREAM_STOCK: 'stream:stock',
+  STREAM_DEAD_LETTER: 'stream:dead-letter',
+  STREAM_MAXLEN: '10000',
+  REALTIME_CONSUMER_GROUP: 'realtime',
+  REALTIME_CONSUMER_NAME: 'realtime-1',
+  CONSUMER_MAX_RETRIES: '3',
+  CONSUMER_CLAIM_IDLE_MS: '30000',
+  CONSUMER_BLOCK_MS: '5000',
+};
+
+describe('loadRealtimeConfig', () => {
+  it('coerces the port and consumer settings', () => {
+    const config = loadRealtimeConfig(realtimeEnv);
+
+    expect(config.REALTIME_PORT).toBe(4007);
+    expect(config.REALTIME_CONSUMER_GROUP).toBe('realtime');
+  });
+
+  it('rejects a consumer name that is missing, because instances must be told apart', () => {
+    expect(() => loadRealtimeConfig({ ...realtimeEnv, REALTIME_CONSUMER_NAME: '' })).toThrow(
+      /REALTIME_CONSUMER_NAME/,
     );
   });
 });

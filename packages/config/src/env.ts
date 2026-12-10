@@ -21,6 +21,7 @@ export const envSchema = z.object({
   REMOTE_CART_URL: z.url(),
   REMOTE_CATALOG_URL: z.url(),
   REMOTE_CHECKOUT_URL: z.url(),
+  SERVICE_URL_REALTIME: z.url(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

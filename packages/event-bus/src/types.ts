@@ -26,4 +26,7 @@ export interface ConsumerSettings {
   claimIdleMs: number;
   // Blocking read timeout; also bounds how long stop() can wait.
   blockMs: number;
+  // Where a newly created group starts: '0' replays retained history, '$' only sees new entries.
+  // Used only when the group is created; an existing group keeps its own bookmark.
+  startId?: '0' | '$';
 }

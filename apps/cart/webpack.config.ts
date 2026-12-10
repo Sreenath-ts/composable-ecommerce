@@ -19,7 +19,10 @@ const remoteEntryHeaders = {
 const config: Configuration = {
   entry: './src/index.ts',
   output: { path: path.join(appDir, 'dist'), publicPath: 'auto', clean: true },
-  resolve: { extensions: ['.tsx', '.ts', '.js'] },
+  resolve: {
+    extensions: ['.tsx', '.ts', '.js'],
+    extensionAlias: { '.js': ['.ts', '.tsx', '.js'] },
+  },
   module: {
     rules: [
       {
@@ -37,11 +40,17 @@ const config: Configuration = {
       shared: {
         react: { singleton: true },
         'react-dom': { singleton: true },
+        '@composable/realtime-client': { singleton: true },
       },
     }),
     new HtmlWebpackPlugin({ template: './index.html' }),
   ],
-  devServer: { port: env.CART_REMOTE_PORT, headers: remoteEntryHeaders },
+  devServer: {
+    port: env.CART_REMOTE_PORT,
+    headers: remoteEntryHeaders,
+    // A remote runs standalone on its own port, so its socket needs the same proxy as the shell.
+    proxy: [{ context: ['/socket.io'], target: env.SERVICE_URL_REALTIME, ws: true }],
+  },
 };
 
 export default config;

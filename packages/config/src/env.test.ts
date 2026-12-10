@@ -17,6 +17,7 @@ const validEnv = {
   REMOTE_CART_URL: 'http://localhost:3001',
   REMOTE_CATALOG_URL: 'http://localhost:3002',
   REMOTE_CHECKOUT_URL: 'http://localhost:3003',
+  SERVICE_URL_REALTIME: 'http://localhost:4007',
 };
 
 describe('loadConfig', () => {

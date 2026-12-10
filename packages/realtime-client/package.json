@@ -1,0 +1,19 @@
+{
+  "name": "@composable/realtime-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@composable/shared-types": "*",
+    "socket.io-client": "^4.8.4"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1"
+  }
+}

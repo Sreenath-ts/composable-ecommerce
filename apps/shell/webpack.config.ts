@@ -13,7 +13,11 @@ const { ModuleFederationPlugin } = webpack.container;
 const config: Configuration = {
   entry: './src/index.ts',
   output: { path: path.join(appDir, 'dist'), publicPath: 'auto', clean: true },
-  resolve: { extensions: ['.tsx', '.ts', '.js'] },
+  // Shared TypeScript sources import "./x.js" (NodeNext style); webpack must map that to x.ts.
+  resolve: {
+    extensions: ['.tsx', '.ts', '.js'],
+    extensionAlias: { '.js': ['.ts', '.tsx', '.js'] },
+  },
   module: {
     rules: [
       {
@@ -35,11 +39,18 @@ const config: Configuration = {
         react: { singleton: true },
         'react-dom': { singleton: true },
         'react-router-dom': { singleton: true },
+        // One module instance means one socket per tab, shared by the shell and every remote.
+        '@composable/realtime-client': { singleton: true },
       },
     }),
     new HtmlWebpackPlugin({ template: './index.html' }),
   ],
-  devServer: { port: env.SHELL_PORT, historyApiFallback: true },
+  devServer: {
+    port: env.SHELL_PORT,
+    historyApiFallback: true,
+    // Browsers only talk to this origin; the dev server forwards the WebSocket upgrade to realtime.
+    proxy: [{ context: ['/socket.io'], target: env.SERVICE_URL_REALTIME, ws: true }],
+  },
 };
 
 export default config;

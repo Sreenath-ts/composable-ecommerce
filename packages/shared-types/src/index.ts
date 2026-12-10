@@ -10,6 +10,19 @@ export type {
 } from './product.js';
 export type { ApiEnvelope, ProductPageDto } from './api.js';
 export { EVENT_NAMES, STOCK_CHANGE_REASONS } from './events.js';
+export { ADMIN_ROOM, SKU_MAX_LENGTH, productRoom, userRoom } from './rooms.js';
+export { SOCKET_EVENTS } from './realtime.js';
+export type {
+  AckResult,
+  AdminStockUpdate,
+  CartUpdate,
+  ClientToServerEvents,
+  ResyncResult,
+  SalesOrderUpdate,
+  ServerToClientEvents,
+  StockSnapshot,
+  StorefrontStockUpdate,
+} from './realtime.js';
 export type {
   CartUpdatedEvent,
   EventName,
