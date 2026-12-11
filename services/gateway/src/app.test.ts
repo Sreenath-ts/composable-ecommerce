@@ -38,6 +38,7 @@ function baseConfig(upstreamUrl: string, overrides: Partial<GatewayEnv> = {}): G
     RATE_LIMIT_MAX: 1000,
     SERVICE_URL_AUTH: upstreamUrl,
     SERVICE_URL_CATALOG: upstreamUrl,
+    SERVICE_URL_CART: upstreamUrl,
     ...overrides,
   };
 }

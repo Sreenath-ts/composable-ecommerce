@@ -8,7 +8,8 @@ import {
 import { io, type Socket } from 'socket.io-client';
 import { setConnectionStatus } from './connection-store.js';
 import { createRoomRegistry, type RoomRegistry } from './room-registry.js';
-import { applySnapshot, applyStockUpdate, captureVersions, markStale } from './stock-store.js';
+import { createStockResync } from './stock-resync.js';
+import { applyStockUpdate } from './stock-store.js';
 
 export type RealtimeSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -41,9 +42,21 @@ function openConnection(): Connection {
 
 function createConnection(): Connection {
   const socket = io({ path: REALTIME_PATH, transports: ['websocket'] }) as RealtimeSocket;
+  const stockResync = createStockResync({
+    isConnected: () => socket.connected,
+    request: (skus, onResult) => {
+      socket.emit(SOCKET_EVENTS.stockResync, skus, onResult);
+    },
+    schedule: (run, delayMs) => setTimeout(run, delayMs),
+    cancel: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+  });
   const rooms = createRoomRegistry({
     join: (room) => {
       socket.emit(SOCKET_EVENTS.roomJoin, room, reportRefusal(room));
+      // A row that mounts after connect joins now, but the connect-time resync already ran without it.
+      if (socket.connected) {
+        stockResync.resync(productSkus([room]));
+      }
     },
     leave: (room) => {
       socket.emit(SOCKET_EVENTS.roomLeave, room);
@@ -53,7 +66,9 @@ function createConnection(): Connection {
   socket.on('connect', () => {
     setConnectionStatus('connected');
     rooms.rejoinAll();
-    resyncRetainedProducts(socket, rooms);
+    // Updates sent while the socket was down are gone, so every connect re-reads the product stock
+    // the page is showing. The first connect uses the same path to fill in the initial values.
+    stockResync.resync(productSkus(rooms.retainedRooms()));
   });
   socket.on('disconnect', () => {
     setConnectionStatus('reconnecting');
@@ -65,25 +80,10 @@ function createConnection(): Connection {
   return { socket, rooms };
 }
 
-// Updates sent while the socket was down are gone, so every connect re-reads the product stock
-// the page is showing. The first connect uses the same path to fill in the initial values.
-function resyncRetainedProducts(socket: RealtimeSocket, rooms: RoomRegistry): void {
-  const skus = rooms
-    .retainedRooms()
+function productSkus(rooms: string[]): string[] {
+  return rooms
     .filter((room) => room.startsWith(PRODUCT_ROOM_PREFIX))
     .map((room) => room.slice(PRODUCT_ROOM_PREFIX.length));
-  if (skus.length === 0) {
-    return;
-  }
-  const versions = captureVersions(skus);
-  socket.emit(SOCKET_EVENTS.stockResync, skus, (result) => {
-    if (!result.ok) {
-      markStale(skus, versions);
-      return;
-    }
-    applySnapshot(result.stock, versions);
-    markStale(result.failed, versions);
-  });
 }
 
 function reportRefusal(room: string): (result: AckResult) => void {

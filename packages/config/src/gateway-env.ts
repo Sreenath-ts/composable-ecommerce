@@ -15,6 +15,7 @@ export const gatewayEnvSchema = z.object({
   RATE_LIMIT_MAX: z.coerce.number().int().min(1),
   SERVICE_URL_AUTH: z.url(),
   SERVICE_URL_CATALOG: z.url(),
+  SERVICE_URL_CART: z.url(),
 });
 
 export type GatewayEnv = z.output<typeof gatewayEnvSchema>;

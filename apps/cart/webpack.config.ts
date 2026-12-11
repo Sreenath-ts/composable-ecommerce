@@ -41,6 +41,8 @@ const config: Configuration = {
         react: { singleton: true },
         'react-dom': { singleton: true },
         '@composable/realtime-client': { singleton: true },
+        '@composable/cart-store': { singleton: true },
+        zustand: { singleton: true },
       },
     }),
     new HtmlWebpackPlugin({ template: './index.html' }),
@@ -49,7 +51,11 @@ const config: Configuration = {
     port: env.CART_REMOTE_PORT,
     headers: remoteEntryHeaders,
     // A remote runs standalone on its own port, so its socket needs the same proxy as the shell.
-    proxy: [{ context: ['/socket.io'], target: env.SERVICE_URL_REALTIME, ws: true }],
+    proxy: [
+      { context: ['/socket.io'], target: env.SERVICE_URL_REALTIME, ws: true },
+      // Cart and stock calls go through the gateway, which checks the JWT cookie.
+      { context: ['/api'], target: env.SERVICE_URL_GATEWAY },
+    ],
   },
 };
 

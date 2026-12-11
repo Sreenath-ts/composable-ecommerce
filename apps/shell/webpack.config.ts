@@ -41,6 +41,8 @@ const config: Configuration = {
         'react-router-dom': { singleton: true },
         // One module instance means one socket per tab, shared by the shell and every remote.
         '@composable/realtime-client': { singleton: true },
+        '@composable/cart-store': { singleton: true },
+        zustand: { singleton: true },
       },
     }),
     new HtmlWebpackPlugin({ template: './index.html' }),
@@ -49,7 +51,11 @@ const config: Configuration = {
     port: env.SHELL_PORT,
     historyApiFallback: true,
     // Browsers only talk to this origin; the dev server forwards the WebSocket upgrade to realtime.
-    proxy: [{ context: ['/socket.io'], target: env.SERVICE_URL_REALTIME, ws: true }],
+    proxy: [
+      { context: ['/socket.io'], target: env.SERVICE_URL_REALTIME, ws: true },
+      // Cart and stock calls go through the gateway, which checks the JWT cookie.
+      { context: ['/api'], target: env.SERVICE_URL_GATEWAY },
+    ],
   },
 };
 

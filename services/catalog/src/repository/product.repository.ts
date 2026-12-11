@@ -1,4 +1,4 @@
-import type { ProductCategory, ProductDto } from '@composable/shared-types';
+import type { ProductCategory, ProductDto, VariantPriceDto } from '@composable/shared-types';
 import { Types } from 'mongoose';
 import { ProductModel } from '../models/product.model.js';
 import { toProductDto } from './product.mapper.js';
@@ -17,6 +17,7 @@ export interface ProductListQuery {
 export interface ProductRepository {
   list(query: ProductListQuery): Promise<ProductDto[]>;
   findBySlug(slug: string): Promise<ProductDto | null>;
+  findVariantsBySkus(skus: string[]): Promise<VariantPriceDto[]>;
 }
 
 export function createMongooseProductRepository(): ProductRepository {
@@ -32,6 +33,25 @@ export function createMongooseProductRepository(): ProductRepository {
     async findBySlug(slug) {
       const record = await ProductModel.findOne({ slug }).lean<ProductRecord>();
       return record ? toProductDto(record) : null;
+    },
+
+    async findVariantsBySkus(skus) {
+      // One query for the whole batch; the filter on variants.sku uses the unique index.
+      const records = await ProductModel.find({ 'variants.sku': { $in: skus } }).lean<
+        ProductRecord[]
+      >();
+      const wanted = new Set(skus);
+      return records.flatMap((record) =>
+        record.variants
+          .filter((variant) => wanted.has(variant.sku))
+          .map((variant) => ({
+            sku: variant.sku,
+            productId: record._id.toString(),
+            slug: record.slug,
+            name: record.name,
+            unitPricePaise: variant.priceOverridePaise ?? record.basePricePaise,
+          })),
+      );
     },
   };
 }

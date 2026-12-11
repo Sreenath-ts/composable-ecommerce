@@ -1,0 +1,20 @@
+{
+  "name": "@composable/cart-store",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@composable/realtime-client": "*",
+    "@composable/shared-types": "*",
+    "zustand": "^5.0.8"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1"
+  }
+}

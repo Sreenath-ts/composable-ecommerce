@@ -51,6 +51,7 @@ describe.skipIf(REDIS_URL === undefined)('rate limit with Redis', () => {
       RATE_LIMIT_MAX: LIMIT,
       SERVICE_URL_AUTH: upstreamUrl,
       SERVICE_URL_CATALOG: upstreamUrl,
+      SERVICE_URL_CART: upstreamUrl,
     };
     const app = createApp({ config, rateLimitStore: createRedisRateLimitStore(redis, prefix) });
 

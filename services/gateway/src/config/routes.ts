@@ -14,6 +14,7 @@ export function buildRoutes(config: GatewayEnv): GatewayRoute[] {
     { prefix: '/api/auth/me', target: config.SERVICE_URL_AUTH, access: 'user' },
     { prefix: '/api/auth', target: config.SERVICE_URL_AUTH, access: 'public' },
     { prefix: '/api/catalog', target: config.SERVICE_URL_CATALOG, access: 'public' },
+    { prefix: '/api/cart', target: config.SERVICE_URL_CART, access: 'user' },
   ];
 }
 

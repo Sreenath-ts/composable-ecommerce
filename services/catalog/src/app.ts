@@ -2,12 +2,15 @@ import express, { type ErrorRequestHandler, type Express } from 'express';
 import { fail } from './http/envelope.js';
 import type { ProductRepository } from './repository/product.repository.js';
 import { createProductsRouter } from './routes/products.router.js';
+import { createVariantsRouter } from './routes/variants.router.js';
 
 export function createApp(repository: ProductRepository): Express {
   const app = express();
   app.disable('x-powered-by');
+  app.use(express.json());
 
   app.use('/api/catalog', createProductsRouter(repository));
+  app.use('/api/catalog', createVariantsRouter(repository));
 
   app.use((_req, res) => {
     res.status(404).json(fail('Route not found'));

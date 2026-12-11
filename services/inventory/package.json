@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "seed": "tsx src/seed/seed.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

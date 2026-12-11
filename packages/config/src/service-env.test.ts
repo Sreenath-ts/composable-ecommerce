@@ -40,6 +40,7 @@ const gatewayEnv = {
   RATE_LIMIT_MAX: '100',
   SERVICE_URL_AUTH: 'http://localhost:4001',
   SERVICE_URL_CATALOG: 'http://localhost:4002',
+  SERVICE_URL_CART: 'http://localhost:4003',
 };
 
 describe('loadAuthConfig', () => {

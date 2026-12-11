@@ -1,6 +1,8 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { selectItemCount, useCartStore } from '@composable/cart-store';
 import { useConnectionStatus, type ConnectionStatus } from '@composable/realtime-client';
+import { SessionControls } from './SessionControls';
 
 const navigationLinks = [
   { to: '/catalog', label: 'Catalog' },
@@ -16,6 +18,13 @@ const statusLabels: Record<ConnectionStatus, string> = {
 
 export function Layout() {
   const status = useConnectionStatus();
+  const itemCount = useCartStore(selectItemCount);
+
+  // The cart store is shared, so one init here covers the shell and every remote.
+  useEffect(() => {
+    void useCartStore.getState().init();
+  }, []);
+
   return (
     <>
       <header>
@@ -28,6 +37,8 @@ export function Layout() {
           ))}
         </nav>
         <p role="status">{statusLabels[status]}</p>
+        <p aria-live="polite">Cart items: {itemCount}</p>
+        <SessionControls />
       </header>
       <main>
         <Suspense fallback={<p>Loading section...</p>}>

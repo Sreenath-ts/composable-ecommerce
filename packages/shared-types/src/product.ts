@@ -41,3 +41,17 @@ export interface GroceryProductDto extends BaseProductDto {
 
 // Discriminated on category, so a frontend switch narrows to the right fields.
 export type ProductDto = ApparelProductDto | ElectronicsProductDto | GroceryProductDto;
+
+// What a service needs to price one SKU: the variant's effective price, not the product's base price.
+export interface VariantPriceDto {
+  sku: string;
+  productId: string;
+  slug: string;
+  name: string;
+  unitPricePaise: number;
+}
+
+// Batch answer: a SKU missing from `variants` is unknown to the catalog.
+export interface VariantLookupDto {
+  variants: VariantPriceDto[];
+}
