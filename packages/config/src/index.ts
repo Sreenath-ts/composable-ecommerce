@@ -9,6 +9,8 @@ export { gatewayEnvSchema, loadGatewayConfig } from './gateway-env.js';
 export type { GatewayEnv } from './gateway-env.js';
 export { inventoryEnvSchema, loadInventoryConfig } from './inventory-env.js';
 export type { InventoryEnv } from './inventory-env.js';
+export { orderEnvSchema, loadOrderConfig } from './order-env.js';
+export type { OrderEnv } from './order-env.js';
 export { realtimeEnvSchema, loadRealtimeConfig } from './realtime-env.js';
 export type { RealtimeEnv } from './realtime-env.js';
 export type { EnvSource } from './parse-env.js';

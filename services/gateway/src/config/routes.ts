@@ -15,6 +15,9 @@ export function buildRoutes(config: GatewayEnv): GatewayRoute[] {
     { prefix: '/api/auth', target: config.SERVICE_URL_AUTH, access: 'public' },
     { prefix: '/api/catalog', target: config.SERVICE_URL_CATALOG, access: 'public' },
     { prefix: '/api/cart', target: config.SERVICE_URL_CART, access: 'user' },
+    { prefix: '/api/orders', target: config.SERVICE_URL_ORDER, access: 'user' },
+    // Razorpay calls the webhook without our cookie; the service checks its signature instead.
+    { prefix: '/api/payments', target: config.SERVICE_URL_ORDER, access: 'public' },
   ];
 }
 

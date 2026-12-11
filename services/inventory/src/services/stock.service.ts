@@ -101,11 +101,12 @@ async function applyPaidLine(
   if (!isFirstApplication) {
     return;
   }
-  const before = await consumeStock(ledgerId, line);
-  // The paid units come out of the reservation first, so a checkout that reserved stock does not
-  // leave that stock reserved forever.
+  // Only the units this order holds leave the reservation. Clearing more would take units that
+  // another checkout reserved, and make available stock look higher than it is.
+  const held = line.reservedQty ?? line.qty;
+  const before = await consumeStock(ledgerId, line, held);
   const onHand = before.onHand - line.qty;
-  const reserved = Math.max(0, before.reserved - line.qty);
+  const reserved = Math.max(0, before.reserved - held);
   const delta = onHand - reserved - (before.onHand - before.reserved);
   const reason: StockChangeReason = onHand < 0 ? 'oversold' : 'sold';
   await announce(publisher, { sku: line.sku, onHand, reserved }, delta, reason);
@@ -114,7 +115,7 @@ async function applyPaidLine(
 // One atomic pipeline update returns the document as it was before the change, so the
 // published numbers are the ones this write produced. The ledger row is written before the
 // change; if the change fails, the row is removed so the retry runs the decrement again.
-async function consumeStock(ledgerId: string, line: OrderLine): Promise<StockRecord> {
+async function consumeStock(ledgerId: string, line: OrderLine, held: number): Promise<StockRecord> {
   try {
     const before = await StockModel.findOneAndUpdate(
       { sku: line.sku },
@@ -122,7 +123,7 @@ async function consumeStock(ledgerId: string, line: OrderLine): Promise<StockRec
         {
           $set: {
             onHand: { $subtract: ['$onHand', line.qty] },
-            reserved: { $max: [0, { $subtract: ['$reserved', line.qty] }] },
+            reserved: { $max: [0, { $subtract: ['$reserved', held] }] },
           },
         },
       ],

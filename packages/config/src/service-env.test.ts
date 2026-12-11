@@ -41,6 +41,7 @@ const gatewayEnv = {
   SERVICE_URL_AUTH: 'http://localhost:4001',
   SERVICE_URL_CATALOG: 'http://localhost:4002',
   SERVICE_URL_CART: 'http://localhost:4003',
+  SERVICE_URL_ORDER: 'http://localhost:4005',
 };
 
 describe('loadAuthConfig', () => {

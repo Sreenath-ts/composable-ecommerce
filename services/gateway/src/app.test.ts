@@ -39,6 +39,7 @@ function baseConfig(upstreamUrl: string, overrides: Partial<GatewayEnv> = {}): G
     SERVICE_URL_AUTH: upstreamUrl,
     SERVICE_URL_CATALOG: upstreamUrl,
     SERVICE_URL_CART: upstreamUrl,
+    SERVICE_URL_ORDER: upstreamUrl,
     ...overrides,
   };
 }
@@ -154,6 +155,22 @@ describe('routing and identity', () => {
 
     expect(response.body.headers['x-user-id']).toBe(USER_ID);
     expect(verifyUserHeaders(response.body.headers, SIGNING_KEY)).toBe(USER_ID);
+  });
+
+  it('lets the Razorpay webhook through without a cookie, since it carries its own signature', async () => {
+    const response = await request(app)
+      .post('/api/payments/webhook')
+      .set('Content-Type', 'application/json')
+      .send('{}');
+
+    expect(response.status).toBe(200);
+    expect(response.body.path).toBe('/api/payments/webhook');
+  });
+
+  it('keeps order routes behind the access cookie', async () => {
+    const response = await request(app).post('/api/orders').send({});
+
+    expect(response.status).toBe(401);
   });
 
   it('returns 502 when the upstream is unreachable', async () => {

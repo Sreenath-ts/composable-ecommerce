@@ -21,6 +21,9 @@ export type StockChangeReason = (typeof STOCK_CHANGE_REASONS)[number];
 export interface OrderLine {
   sku: string;
   qty: number;
+  // Units this order holds in inventory. Less than qty when a late payment could not re-reserve
+  // stock; missing on events from before this field existed, where it means qty.
+  reservedQty?: number;
 }
 
 // Timestamps are ISO 8601 strings so they survive JSON and Redis unchanged.

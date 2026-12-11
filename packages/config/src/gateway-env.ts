@@ -16,6 +16,7 @@ export const gatewayEnvSchema = z.object({
   SERVICE_URL_AUTH: z.url(),
   SERVICE_URL_CATALOG: z.url(),
   SERVICE_URL_CART: z.url(),
+  SERVICE_URL_ORDER: z.url(),
 });
 
 export type GatewayEnv = z.output<typeof gatewayEnvSchema>;

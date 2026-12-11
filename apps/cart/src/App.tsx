@@ -30,6 +30,7 @@ export default function CartApp() {
       ) : (
         <p>Sign in to see prices and keep this cart across devices.</p>
       )}
+      {lines.length > 0 && <a href="/checkout">Checkout</a>}
     </section>
   );
 }

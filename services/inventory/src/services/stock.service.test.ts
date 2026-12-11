@@ -116,6 +116,47 @@ describe('stock service', () => {
     expect(publisher.events.at(-1)).toMatchObject({ delta: 0, reason: 'sold' });
   });
 
+  it("does not clear another checkout's reservation when the paid order holds none", async () => {
+    await seed('SKU-G', 2);
+    await stock.reserve('SKU-G', 1);
+
+    await stock.applyOrderPaid({
+      orderId: 'o-5',
+      lines: [{ sku: 'SKU-G', qty: 1, reservedQty: 0 }],
+      amountTotal: 1000,
+      currency: 'INR',
+      occurredAt: TIMESTAMP,
+    });
+
+    expect(await stock.get('SKU-G')).toEqual({
+      sku: 'SKU-G',
+      onHand: 1,
+      reserved: 1,
+      available: 0,
+    });
+  });
+
+  it('clears only the units the paid order holds', async () => {
+    await seed('SKU-H', 5);
+    await stock.reserve('SKU-H', 2);
+    await stock.reserve('SKU-H', 1);
+
+    await stock.applyOrderPaid({
+      orderId: 'o-6',
+      lines: [{ sku: 'SKU-H', qty: 2, reservedQty: 2 }],
+      amountTotal: 2000,
+      currency: 'INR',
+      occurredAt: TIMESTAMP,
+    });
+
+    expect(await stock.get('SKU-H')).toEqual({
+      sku: 'SKU-H',
+      onHand: 3,
+      reserved: 1,
+      available: 2,
+    });
+  });
+
   it('lets stock go negative for a paid order and flags it as oversold', async () => {
     await seed('SKU-C', 1);
 
