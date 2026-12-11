@@ -1,9 +1,12 @@
 import type { OrderPaidEvent } from '@composable/shared-types';
 import { z } from 'zod';
 
+// reservedQty is optional because events from before phase 2.3 do not carry it. It must be listed here:
+// zod strips unknown keys, and a stripped reservedQty makes inventory clear the full qty.
 const orderLineSchema = z.object({
   sku: z.string().min(1),
   qty: z.number().int().positive(),
+  reservedQty: z.number().int().nonnegative().optional(),
 });
 
 export const orderPaidSchema: z.ZodType<OrderPaidEvent> = z.object({
