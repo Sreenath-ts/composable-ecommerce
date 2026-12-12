@@ -19,7 +19,6 @@ const productSchema = new Schema(
 );
 
 productSchema.index({ 'variants.sku': 1 }, { unique: true });
-productSchema.index({ name: 'text' });
 
 export const ProductModel = model('Product', productSchema);
 

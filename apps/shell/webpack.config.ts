@@ -4,6 +4,7 @@ import type { Configuration } from 'webpack';
 import webpack from 'webpack';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
 import { loadConfig } from '@composable/config';
+import tailwindcss from '@tailwindcss/postcss';
 
 const appDir = path.dirname(fileURLToPath(import.meta.url));
 process.loadEnvFile(path.join(appDir, '..', '..', '.env'));
@@ -25,6 +26,14 @@ const config: Configuration = {
         exclude: /node_modules/,
         use: { loader: 'ts-loader', options: { transpileOnly: true } },
       },
+      {
+        test: /\.css$/,
+        use: [
+          'style-loader',
+          'css-loader',
+          { loader: 'postcss-loader', options: { postcssOptions: { plugins: [tailwindcss()] } } },
+        ],
+      },
     ],
   },
   plugins: [
@@ -39,10 +48,13 @@ const config: Configuration = {
         react: { singleton: true },
         'react-dom': { singleton: true },
         'react-router-dom': { singleton: true },
+        // Routing context must be one instance: react-router-dom re-exports react-router, so share both.
+        'react-router': { singleton: true },
         // One module instance means one socket per tab, shared by the shell and every remote.
         '@composable/realtime-client': { singleton: true },
         '@composable/cart-store': { singleton: true },
         zustand: { singleton: true },
+        '@composable/ui': { singleton: true },
       },
     }),
     new HtmlWebpackPlugin({ template: './index.html' }),

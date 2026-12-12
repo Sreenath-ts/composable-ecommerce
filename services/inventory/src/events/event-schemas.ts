@@ -9,8 +9,10 @@ const orderLineSchema = z.object({
   reservedQty: z.number().int().nonnegative().optional(),
 });
 
+// userId must be listed even though inventory ignores it: zod strips unknown keys, and the cart service needs it.
 export const orderPaidSchema: z.ZodType<OrderPaidEvent> = z.object({
   orderId: z.string().min(1),
+  userId: z.string().min(1),
   lines: z.array(orderLineSchema).min(1),
   amountTotal: z.number().int().nonnegative(),
   currency: z.string().length(3),

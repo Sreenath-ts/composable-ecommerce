@@ -1,0 +1,5 @@
+/* Shell-only entry for the reset. Remotes load this only when they run standalone. */
+@import 'tailwindcss/preflight.css';
+@import './theme.css';
+@import 'tailwindcss/utilities.css';
+@source "../";

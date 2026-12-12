@@ -82,6 +82,7 @@ describe('stock service', () => {
     await seed('SKU-B', 5);
     const event = {
       orderId: 'o-1',
+      userId: 'u-1',
       lines: [{ sku: 'SKU-B', qty: 2 }],
       amountTotal: 1000,
       currency: 'INR',
@@ -101,6 +102,7 @@ describe('stock service', () => {
 
     await stock.applyOrderPaid({
       orderId: 'o-4',
+      userId: 'u-1',
       lines: [{ sku: 'SKU-F', qty: 2 }],
       amountTotal: 2000,
       currency: 'INR',
@@ -122,6 +124,7 @@ describe('stock service', () => {
 
     await stock.applyOrderPaid({
       orderId: 'o-5',
+      userId: 'u-1',
       lines: [{ sku: 'SKU-G', qty: 1, reservedQty: 0 }],
       amountTotal: 1000,
       currency: 'INR',
@@ -143,6 +146,7 @@ describe('stock service', () => {
 
     await stock.applyOrderPaid({
       orderId: 'o-6',
+      userId: 'u-1',
       lines: [{ sku: 'SKU-H', qty: 2, reservedQty: 2 }],
       amountTotal: 2000,
       currency: 'INR',
@@ -162,6 +166,7 @@ describe('stock service', () => {
 
     await stock.applyOrderPaid({
       orderId: 'o-2',
+      userId: 'u-1',
       lines: [{ sku: 'SKU-C', qty: 3 }],
       amountTotal: 3000,
       currency: 'INR',
@@ -176,6 +181,7 @@ describe('stock service', () => {
     await seed('SKU-D', 5);
     const order = {
       orderId: 'o-3',
+      userId: 'u-1',
       lines: [
         { sku: 'SKU-D', qty: 1 },
         { sku: 'SKU-NEW-2', qty: 1 },

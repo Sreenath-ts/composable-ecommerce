@@ -9,10 +9,12 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@composable/ui": "*",
     "@composable/cart-store": "*",
     "@composable/realtime-client": "*",
     "@composable/shared-types": "*",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.7"
   }
 }

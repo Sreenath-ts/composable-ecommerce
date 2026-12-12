@@ -22,6 +22,8 @@ export interface OrderRepository {
   insertPending(order: NewOrder): Promise<OrderRecord>;
   findByOrderId(orderId: string): Promise<OrderRecord | null>;
   findByRazorpayOrderId(razorpayOrderId: string): Promise<OrderRecord | null>;
+  // Newest first. The limit keeps one user's list bounded; there is no paging yet.
+  findRecentByUser(userId: string, limit: number): Promise<OrderRecord[]>;
   findStalePending(now: Date): Promise<OrderRecord[]>;
   // Moves the order only if it is still in one of `from`; returns the updated row, or null when
   // the order was not in an allowed state (so the caller knows nothing changed).
@@ -51,6 +53,10 @@ export function createMongooseOrderRepository(): OrderRepository {
 
     findByRazorpayOrderId(razorpayOrderId) {
       return OrderModel.findOne({ razorpayOrderId }).lean<OrderRecord>();
+    },
+
+    findRecentByUser(userId, limit) {
+      return OrderModel.find({ userId }).sort({ createdAt: -1 }).limit(limit).lean<OrderRecord[]>();
     },
 
     findStalePending(now) {

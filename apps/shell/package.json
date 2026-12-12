@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@composable/ui": "*",
     "@composable/cart-store": "*",
     "@composable/realtime-client": "*",
     "react": "^18.3.1",

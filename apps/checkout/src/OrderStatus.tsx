@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { OrderDto } from '@composable/shared-types';
+import { Card, Price, Skeleton, LoadingRegion, buttonClasses } from '@composable/ui';
 import { fetchOrder } from './order-api';
-import { formatPaise } from '@composable/shared-types';
 
 // The webhook may arrive after the browser callback, so a pending order is re-read a few times.
 const POLL_INTERVAL_MS = 2000;
@@ -46,32 +46,60 @@ export function OrderStatus({ orderId }: OrderStatusProps) {
   }, [orderId]);
 
   if (error !== null) {
-    return <p role="alert">{error}</p>;
-  }
-  if (order === null) {
-    return <p>Checking your payment...</p>;
-  }
-  return (
-    <section>
-      <p>
-        Order {order.orderId}: {statusText(order.status)}
+    return (
+      <p role="alert" className="rounded-control bg-danger-100 px-3 py-2 text-sm text-danger-800">
+        {error}
       </p>
-      <p>Total {formatPaise(order.amountPaise)}</p>
-    </section>
+    );
+  }
+  if (order === null || order.status === 'pending') {
+    return (
+      <LoadingRegion label="Checking your payment">
+        <Skeleton className="h-24 w-full" />
+        <p className="mt-3 text-sm text-muted">Checking your payment...</p>
+      </LoadingRegion>
+    );
+  }
+
+  const succeeded = order.status === 'paid' || order.status === 'fulfilled';
+  return (
+    <Card className="flex flex-col gap-4">
+      <h2
+        className={
+          succeeded ? 'text-xl font-bold text-success-800' : 'text-xl font-bold text-danger-800'
+        }
+      >
+        {succeeded ? 'Payment received' : 'Payment not completed'}
+      </h2>
+      <p className="text-sm text-muted">{statusText(order.status)}</p>
+      <dl className="flex items-center justify-between text-sm">
+        <dt className="text-muted">Order</dt>
+        <dd className="font-mono text-xs text-ink">{order.orderId}</dd>
+      </dl>
+      <div className="flex items-center justify-between text-sm">
+        <span className="text-muted">Total</span>
+        <Price paise={order.amountPaise} className="text-lg" />
+      </div>
+      {!succeeded && (
+        <a href="/checkout" className={buttonClasses('primary')}>
+          Try again
+        </a>
+      )}
+    </Card>
   );
 }
 
 function statusText(status: OrderDto['status']): string {
   switch (status) {
     case 'pending':
-      return 'waiting for payment confirmation';
+      return 'Waiting for payment confirmation.';
     case 'paid':
-      return 'paid. Thank you!';
+      return 'Thank you. Your order is confirmed.';
     case 'fulfilled':
-      return 'paid and on its way';
+      return 'Your order is paid and on its way.';
     case 'failed':
-      return 'payment failed. Nothing was charged.';
+      return 'The payment failed. Nothing was charged.';
     case 'expired':
-      return 'expired before payment. Please try again.';
+      return 'The order expired before payment. Please try again.';
   }
 }

@@ -2,6 +2,7 @@ import type { CartLine, CartUpdatedEvent, VariantPriceDto } from '@composable/sh
 import { describe, expect, it } from 'vitest';
 import type { VariantsLookup } from '../catalog-client.js';
 import type { CartRepository, SavedCart } from '../repository/cart.repository.js';
+import type { OrderLedger } from '../repository/order-ledger.repository.js';
 import { createCartService, type CartOutcome } from './cart.service.js';
 
 const PRICES: Record<string, VariantPriceDto> = {
@@ -23,11 +24,29 @@ class MemoryCarts implements CartRepository {
   }
 }
 
+// Mirrors the Mongo ledger: claim is true only the first time an order id is seen.
+class MemoryLedger implements OrderLedger {
+  readonly claimed = new Set<string>();
+
+  async claim(orderId: string): Promise<boolean> {
+    if (this.claimed.has(orderId)) {
+      return false;
+    }
+    this.claimed.add(orderId);
+    return true;
+  }
+
+  async release(orderId: string): Promise<void> {
+    this.claimed.delete(orderId);
+  }
+}
+
 function setup(lookup: (skus: string[]) => VariantsLookup = knownLookup) {
   const repository = new MemoryCarts();
   const published: CartUpdatedEvent[] = [];
   const cart = createCartService({
     repository,
+    orderLedger: new MemoryLedger(),
     lookupVariants: async (skus) => lookup(skus),
     publishCartUpdated: async (event) => {
       published.push(event);
@@ -131,6 +150,7 @@ describe('cart service', () => {
     ]);
     const cart = createCartService({
       repository,
+      orderLedger: new MemoryLedger(),
       lookupVariants: async (skus) => knownLookup(skus),
       publishCartUpdated: async () => undefined,
       now: () => new Date(),
@@ -139,5 +159,73 @@ describe('cart service', () => {
     const view = expectOk(await cart.getCart('u-1'));
 
     expect(view.lines.map((line) => line.sku)).toEqual(['SKU-TEE']);
+  });
+
+  describe('applyOrderPaid', () => {
+    const PAID_AT = '2026-01-01T00:00:00.000Z';
+
+    function paidEvent(orderId: string, lines: CartLine[]) {
+      return {
+        orderId,
+        userId: 'u-1',
+        lines,
+        amountTotal: 0,
+        currency: 'INR',
+        occurredAt: PAID_AT,
+      };
+    }
+
+    it('removes only the purchased quantity and keeps other lines', async () => {
+      const { cart, published } = setup();
+      await cart.setLine('u-1', 'SKU-TEE', 3);
+      await cart.setLine('u-1', 'SKU-MUG', 1);
+      published.length = 0;
+
+      await cart.applyOrderPaid(paidEvent('o-1', [{ sku: 'SKU-TEE', qty: 2 }]));
+
+      const view = expectOk(await cart.getCart('u-1'));
+      expect(view.lines.map((line) => [line.sku, line.qty])).toEqual([
+        ['SKU-TEE', 1],
+        ['SKU-MUG', 1],
+      ]);
+      expect(published).toHaveLength(1);
+    });
+
+    it('drops a line entirely when every unit was bought', async () => {
+      const { cart } = setup();
+      await cart.setLine('u-1', 'SKU-MUG', 1);
+
+      await cart.applyOrderPaid(paidEvent('o-2', [{ sku: 'SKU-MUG', qty: 1 }]));
+
+      expect(expectOk(await cart.getCart('u-1')).lines).toEqual([]);
+    });
+
+    it('does not subtract twice when the same order is delivered again', async () => {
+      const { cart } = setup();
+      await cart.setLine('u-1', 'SKU-TEE', 3);
+      const event = paidEvent('o-3', [{ sku: 'SKU-TEE', qty: 1 }]);
+
+      await cart.applyOrderPaid(event);
+      await cart.applyOrderPaid(event);
+
+      expect(expectOk(await cart.getCart('u-1')).lines[0]?.qty).toBe(2);
+    });
+
+    it('lets a failed attempt retry and throws so the consumer redelivers', async () => {
+      // A line must remain after the purchase, or the lookup is skipped and nothing can fail.
+      let catalogDown = false;
+      const { cart } = setup((skus) => (catalogDown ? { kind: 'failed' } : knownLookup(skus)));
+      await cart.setLine('u-1', 'SKU-TEE', 3);
+
+      catalogDown = true;
+      await expect(
+        cart.applyOrderPaid(paidEvent('o-4', [{ sku: 'SKU-TEE', qty: 2 }])),
+      ).rejects.toThrow('not updated: catalog-unavailable');
+      catalogDown = false;
+      await cart.applyOrderPaid(paidEvent('o-4', [{ sku: 'SKU-TEE', qty: 2 }]));
+
+      const remaining = expectOk(await cart.getCart('u-1')).lines;
+      expect(remaining.map((line) => [line.sku, line.qty])).toEqual([['SKU-TEE', 1]]);
+    });
   });
 });

@@ -1,6 +1,11 @@
-// Type stubs for the federated remotes. Each remote's App is a default export of a React component.
+// Type stubs for the federated remotes. Each remote's exposed modules are default-exported React components.
 declare module 'cart/App' {
   const Component: import('react').ComponentType;
+  export default Component;
+}
+
+declare module 'cart/CartDrawer' {
+  const Component: import('react').ComponentType<{ open: boolean; onClose: () => void }>;
   export default Component;
 }
 

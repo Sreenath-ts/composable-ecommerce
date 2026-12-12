@@ -34,6 +34,7 @@ export async function markPaid(
   }
   await deps.events.orderPaid({
     orderId: order.orderId,
+    userId: order.userId,
     lines: order.lines.map(eventLine),
     amountTotal: order.amountPaise,
     currency: order.currency,

@@ -1,0 +1,4 @@
+/* Remote entry: tokens and utilities only, no reset, so it cannot restyle the host page. */
+@import './theme.css';
+@import 'tailwindcss/utilities.css';
+@source "../";

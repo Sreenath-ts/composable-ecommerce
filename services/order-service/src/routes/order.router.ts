@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { USER_ID_HEADER, USER_SIGNATURE_HEADER } from '@composable/internal-auth';
+import { ORDER_LIST_LIMIT } from '../constants.js';
 import { fail, ok } from '../http/envelope.js';
 import { currentUserId } from '../http/identity.js';
 import type { OrderDeps } from '../services/order-deps.js';
@@ -25,6 +26,11 @@ export function createOrderRouter(deps: OrderDeps): Router {
   router.post('/', async (req: Request, res: Response) => {
     const result = await createOrder(deps, currentUserId(res), identityHeaders(req));
     res.status(201).json(ok(result));
+  });
+
+  router.get('/', async (_req: Request, res: Response) => {
+    const records = await deps.repository.findRecentByUser(currentUserId(res), ORDER_LIST_LIMIT);
+    res.json(ok(records.map(toOrderDto)));
   });
 
   router.post('/verify', async (req: Request, res: Response) => {

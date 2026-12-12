@@ -20,6 +20,7 @@ export const stockChangedSchema: z.ZodType<StockChangedEvent> = z.object({
 
 export const orderPaidSchema: z.ZodType<OrderPaidEvent> = z.object({
   orderId: z.string().min(1),
+  userId: z.string().min(1),
   lines: z.array(z.object({ sku: z.string().min(1), qty: z.number().int().positive() })),
   amountTotal: z.number().int().nonnegative(),
   currency: z.string().length(3),

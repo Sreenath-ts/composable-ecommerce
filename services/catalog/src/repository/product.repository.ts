@@ -5,6 +5,8 @@ import { toProductDto } from './product.mapper.js';
 import type { ProductRecord } from './product.record.js';
 
 export interface ProductListQuery {
+  // Case-insensitive part of the product name; escaped before it becomes a regex.
+  q?: string;
   category?: ProductCategory;
   minPricePaise?: number;
   maxPricePaise?: number;
@@ -56,6 +58,12 @@ export function createMongooseProductRepository(): ProductRepository {
   };
 }
 
+// The search term is user input: escaping keeps characters like "." or "*" literal, so they cannot
+// turn a substring search into an arbitrary pattern.
+function escapeRegex(term: string): string {
+  return term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 // Filtering on category queries the base collection; the discriminator adds no extra query.
 function buildListFilter(query: ProductListQuery): Record<string, unknown> {
   const filter: Record<string, unknown> = {};
@@ -73,6 +81,10 @@ function buildListFilter(query: ProductListQuery): Record<string, unknown> {
   }
   if (Object.keys(priceRange).length > 0) {
     filter.basePricePaise = priceRange;
+  }
+
+  if (query.q !== undefined) {
+    filter.name = { $regex: escapeRegex(query.q), $options: 'i' };
   }
 
   if (query.afterId !== undefined) {

@@ -2,12 +2,14 @@ import type {
   CartLine,
   CartViewDto,
   CartUpdatedEvent,
+  OrderPaidEvent,
   VariantPriceDto,
 } from '@composable/shared-types';
 import type { CartRepository } from '../repository/cart.repository.js';
+import type { OrderLedger } from '../repository/order-ledger.repository.js';
 import type { VariantsLookup } from '../catalog-client.js';
 import { buildCartView } from './cart-view.js';
-import { addLines, withQuantity } from './cart-lines.js';
+import { addLines, removePurchased, withQuantity } from './cart-lines.js';
 
 export type CartOutcome =
   | { status: 'ok'; view: CartViewDto }
@@ -16,6 +18,7 @@ export type CartOutcome =
 
 export interface CartServiceDeps {
   repository: CartRepository;
+  orderLedger: OrderLedger;
   lookupVariants: (skus: string[]) => Promise<VariantsLookup>;
   publishCartUpdated: (event: CartUpdatedEvent) => Promise<unknown>;
   now: () => Date;
@@ -31,6 +34,7 @@ export interface CartService {
   getCart(userId: string): Promise<CartOutcome>;
   setLine(userId: string, sku: string, qty: number): Promise<CartOutcome>;
   mergeGuestLines(userId: string, guestLines: CartLine[]): Promise<CartOutcome>;
+  applyOrderPaid(event: OrderPaidEvent): Promise<void>;
 }
 
 export function createCartService(deps: CartServiceDeps): CartService {
@@ -94,6 +98,24 @@ export function createCartService(deps: CartServiceDeps): CartService {
       const known = guestLines.filter((line) => !priced.unknown.includes(line.sku));
       const saved = await deps.repository.findLines(userId);
       return commit(userId, addLines(saved.lines, known));
+    },
+
+    // A failed catalog lookup throws so the consumer retries; the claim is released first so the retry runs.
+    async applyOrderPaid(event) {
+      const isFirstApplication = await deps.orderLedger.claim(event.orderId);
+      if (!isFirstApplication) {
+        return;
+      }
+      try {
+        const saved = await deps.repository.findLines(event.userId);
+        const outcome = await commit(event.userId, removePurchased(saved.lines, event.lines));
+        if (outcome.status !== 'ok') {
+          throw new Error(`cart for order ${event.orderId} not updated: ${outcome.status}`);
+        }
+      } catch (error) {
+        await deps.orderLedger.release(event.orderId);
+        throw error;
+      }
     },
   };
 }

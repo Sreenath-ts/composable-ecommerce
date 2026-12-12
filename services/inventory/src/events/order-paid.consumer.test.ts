@@ -58,6 +58,7 @@ describe.skipIf(REDIS_URL === undefined)('order.paid consumer', () => {
   it('decrements stock once for an order delivered twice and publishes stock.changed', async () => {
     const order: OrderPaidEvent = {
       orderId: 'o-e2e',
+      userId: 'u-1',
       lines: [{ sku: 'SKU-E', qty: 4 }],
       amountTotal: 4000,
       currency: 'INR',

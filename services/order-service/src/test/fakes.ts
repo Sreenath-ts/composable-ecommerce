@@ -48,6 +48,9 @@ export function createMemoryRepository() {
         [...orders.values()].find((order) => order.razorpayOrderId === razorpayOrderId) ?? null
       );
     },
+    async findRecentByUser(userId, limit) {
+      return [...orders.values()].filter((order) => order.userId === userId).slice(0, limit);
+    },
     async findStalePending(now) {
       return [...orders.values()].filter(
         (order) => order.status === 'pending' && order.expiresAt != null && order.expiresAt <= now,

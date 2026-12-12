@@ -1,14 +1,15 @@
-import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useCartStore } from '@composable/cart-store';
+import { Button, buttonClasses } from '@composable/ui';
+import { useAccount } from '../auth/use-account';
 
-// Sign-in lives in the shell so every remote sees the same session. Passwords stay in this form's state only.
+const PROFILE_INITIAL_FALLBACK = '?';
+
+// Sign-in state is shared through the cart store, so every remote sees the same session.
 export function SessionControls() {
   const signedIn = useCartStore((store) => store.signedIn);
-  const authError = useCartStore((store) => store.authError);
-  const signIn = useCartStore((store) => store.signIn);
   const signOut = useCartStore((store) => store.signOut);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const account = useAccount();
 
   if (signedIn === null) {
     return null;
@@ -16,43 +17,29 @@ export function SessionControls() {
 
   if (signedIn) {
     return (
-      <div>
-        <button type="button" onClick={() => void signOut()}>
+      <div className="flex items-center gap-2">
+        <Link
+          to="/profile"
+          aria-label="Your profile"
+          className="flex size-11 items-center justify-center rounded-full bg-brand-50 font-semibold text-brand-700 outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
+        >
+          {account?.email.charAt(0).toUpperCase() ?? PROFILE_INITIAL_FALLBACK}
+        </Link>
+        <Button variant="ghost" onClick={() => void signOut()}>
           Sign out
-        </button>
+        </Button>
       </div>
     );
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void signIn(email, password).then(() => setPassword(''));
-  }
-
   return (
-    <form onSubmit={handleSubmit}>
-      <label>
-        Email
-        <input
-          type="email"
-          autoComplete="username"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-      </label>
-      <label>
-        Password
-        <input
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-      </label>
-      <button type="submit">Sign in</button>
-      {authError !== null && <p role="alert">{authError}</p>}
-    </form>
+    <div className="flex items-center gap-2">
+      <Link to="/login" className={buttonClasses('ghost')}>
+        Sign in
+      </Link>
+      <Link to="/register" className={buttonClasses('primary')}>
+        Register
+      </Link>
+    </div>
   );
 }

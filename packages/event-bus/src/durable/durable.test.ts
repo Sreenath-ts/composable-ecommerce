@@ -11,6 +11,7 @@ const REDIS_URL = process.env.TEST_REDIS_URL;
 const EMIT_OPTIONS = { maxLen: 1000 };
 const SAMPLE_ORDER: OrderPaidEvent = {
   orderId: 'o-1',
+  userId: 'u-1',
   lines: [{ sku: 'SKU-1', qty: 1 }],
   amountTotal: 49900,
   currency: 'INR',
@@ -18,6 +19,7 @@ const SAMPLE_ORDER: OrderPaidEvent = {
 };
 const orderSchema: z.ZodType<OrderPaidEvent> = z.object({
   orderId: z.string(),
+  userId: z.string(),
   lines: z.array(z.object({ sku: z.string(), qty: z.number() })),
   amountTotal: z.number(),
   currency: z.string(),

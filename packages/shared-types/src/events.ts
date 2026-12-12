@@ -35,6 +35,8 @@ export interface OrderCreatedEvent {
 
 export interface OrderPaidEvent {
   orderId: string;
+  // The buyer, so the cart service can remove the purchased lines from that user's cart.
+  userId: string;
   lines: OrderLine[];
   amountTotal: number;
   currency: string;
