@@ -11,12 +11,13 @@ function main(): void {
   const config = loadGatewayConfig(process.env);
   const redis = new Redis(config.REDIS_URL);
 
-  createApp({ config, rateLimitStore: createRedisRateLimitStore(redis) }).listen(
-    config.GATEWAY_PORT,
-    () => {
-      console.info(`gateway listening on port ${config.GATEWAY_PORT}`);
-    },
-  );
+  createApp({
+    config,
+    rateLimitStore: createRedisRateLimitStore(redis),
+    analyticsRateLimitStore: createRedisRateLimitStore(redis, 'rl-analytics:'),
+  }).listen(config.GATEWAY_PORT, () => {
+    console.info(`gateway listening on port ${config.GATEWAY_PORT}`);
+  });
 }
 
 try {

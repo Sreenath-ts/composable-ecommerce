@@ -1,8 +1,14 @@
+import { useEffect } from 'react';
+import { track } from '@composable/analytics-client';
 import { selectLines, useCartStore } from '@composable/cart-store';
 import { Card, EmptyState, LoadingRegion, Price, Skeleton, buttonClasses } from '@composable/ui';
 import { CheckoutButton } from './CheckoutButton';
 
 export function CheckoutPage() {
+  useEffect(() => {
+    track({ type: 'checkout_start' });
+  }, []);
+
   const lines = useCartStore(selectLines);
   const signedIn = useCartStore((store) => store.signedIn);
   const subtotalPaise = useCartStore((store) => store.serverCart.subtotalPaise);

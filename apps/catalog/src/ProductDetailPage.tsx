@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { track } from '@composable/analytics-client';
 import { useCartStore } from '@composable/cart-store';
 import type { ProductDto, ProductVariantDto } from '@composable/shared-types';
 import {
@@ -51,6 +52,10 @@ function ProductView({ product }: { product: ProductDto }) {
   // Variants are picked by SKU, so the stock badge and the cart line always refer to the same item.
   const [selectedSku, setSelectedSku] = useState(variant?.sku ?? '');
 
+  useEffect(() => {
+    track({ type: 'product_view', productId: product.id });
+  }, [product.id]);
+
   if (variant === undefined) {
     return (
       <EmptyState title="Not available" description="This product has no variants to buy yet." />
@@ -62,6 +67,7 @@ function ProductView({ product }: { product: ProductDto }) {
 
   async function handleAdd() {
     await addItem(selected.sku);
+    track({ type: 'add_to_cart', sku: selected.sku, qty: 1 });
     useToastStore.getState().show(`${product.name} added to cart`, 'success');
   }
 

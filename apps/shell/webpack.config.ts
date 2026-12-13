@@ -3,12 +3,13 @@ import { fileURLToPath } from 'node:url';
 import type { Configuration } from 'webpack';
 import webpack from 'webpack';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
-import { loadConfig } from '@composable/config';
+import { loadAnalyticsClientConfig, loadConfig } from '@composable/config';
 import tailwindcss from '@tailwindcss/postcss';
 
 const appDir = path.dirname(fileURLToPath(import.meta.url));
 process.loadEnvFile(path.join(appDir, '..', '..', '.env'));
 const env = loadConfig(process.env);
+const analytics = loadAnalyticsClientConfig(process.env);
 const { ModuleFederationPlugin } = webpack.container;
 
 const config: Configuration = {
@@ -53,11 +54,21 @@ const config: Configuration = {
         // One module instance means one socket per tab, shared by the shell and every remote.
         '@composable/realtime-client': { singleton: true },
         '@composable/cart-store': { singleton: true },
+        '@composable/analytics-client': { singleton: true },
         zustand: { singleton: true },
         '@composable/ui': { singleton: true },
       },
     }),
     new HtmlWebpackPlugin({ template: './index.html' }),
+    // Build-time constants: the browser has no process.env, so the shell bakes these values in.
+    new webpack.DefinePlugin({
+      __ANALYTICS_SETTINGS__: JSON.stringify({
+        batchSize: analytics.ANALYTICS_BATCH_SIZE,
+        flushIntervalMs: analytics.ANALYTICS_FLUSH_INTERVAL_MS,
+        maxBuffered: analytics.ANALYTICS_MAX_BUFFERED_EVENTS,
+        retryBackoffMs: analytics.ANALYTICS_RETRY_BACKOFF_MS,
+      }),
+    }),
   ],
   devServer: {
     port: env.SHELL_PORT,

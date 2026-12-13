@@ -14,10 +14,15 @@ export interface GatewayOptions {
   config: GatewayEnv;
   // Omitted in unit tests, where express-rate-limit uses its in-memory store.
   rateLimitStore?: Store;
+  analyticsRateLimitStore?: Store;
 }
 
 // Order matters: each layer assumes the ones above it already ran. See learning/phase-1.4.md.
-export function createApp({ config, rateLimitStore }: GatewayOptions): Express {
+export function createApp({
+  config,
+  rateLimitStore,
+  analyticsRateLimitStore,
+}: GatewayOptions): Express {
   const app = express();
   app.disable('x-powered-by');
 
@@ -37,6 +42,16 @@ export function createApp({ config, rateLimitStore }: GatewayOptions): Express {
       standardHeaders: 'draft-8',
       legacyHeaders: false,
       store: rateLimitStore,
+    }),
+  );
+  app.use(
+    '/api/analytics',
+    rateLimit({
+      windowMs: config.RATE_LIMIT_WINDOW_MS,
+      limit: config.ANALYTICS_RATE_LIMIT_MAX,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      store: analyticsRateLimitStore,
     }),
   );
   app.use(requestId());

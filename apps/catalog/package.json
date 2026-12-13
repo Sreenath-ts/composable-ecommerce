@@ -11,6 +11,7 @@
   "dependencies": {
     "@composable/ui": "*",
     "@composable/cart-store": "*",
+    "@composable/analytics-client": "*",
     "@composable/realtime-client": "*",
     "@composable/shared-types": "*",
     "react": "^18.3.1",

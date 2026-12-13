@@ -40,6 +40,8 @@ function baseConfig(upstreamUrl: string, overrides: Partial<GatewayEnv> = {}): G
     SERVICE_URL_CATALOG: upstreamUrl,
     SERVICE_URL_CART: upstreamUrl,
     SERVICE_URL_ORDER: upstreamUrl,
+    SERVICE_URL_ANALYTICS: upstreamUrl,
+    ANALYTICS_RATE_LIMIT_MAX: 1000,
     ...overrides,
   };
 }
@@ -155,6 +157,33 @@ describe('routing and identity', () => {
 
     expect(response.body.headers['x-user-id']).toBe(USER_ID);
     expect(verifyUserHeaders(response.body.headers, SIGNING_KEY)).toBe(USER_ID);
+  });
+
+  it('lets anonymous analytics batches through to the analytics service', async () => {
+    const response = await request(app)
+      .post('/api/analytics/events')
+      .set('Content-Type', 'application/json')
+      .send('{"events":[]}');
+
+    expect(response.status).toBe(200);
+    expect(response.body.path).toBe('/api/analytics/events');
+  });
+
+  it('returns 429 on analytics once the per-IP analytics limit is used up', async () => {
+    const limited = createApp({
+      config: baseConfig(upstream.url, { ANALYTICS_RATE_LIMIT_MAX: 2 }),
+    });
+    const send = () =>
+      request(limited)
+        .post('/api/analytics/events')
+        .set('Content-Type', 'application/json')
+        .send('{"events":[]}');
+
+    await send();
+    await send();
+    const third = await send();
+
+    expect(third.status).toBe(429);
   });
 
   it('lets the Razorpay webhook through without a cookie, since it carries its own signature', async () => {

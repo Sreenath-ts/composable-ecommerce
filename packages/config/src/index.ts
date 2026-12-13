@@ -3,6 +3,14 @@ export { envSchema, loadConfig } from './env.js';
 export type { AppEnv } from './env.js';
 export { authEnvSchema, loadAuthConfig } from './auth-env.js';
 export type { AuthEnv } from './auth-env.js';
+export {
+  analyticsClientEnvSchema,
+  analyticsEnvSchema,
+  eventTtlSeconds,
+  loadAnalyticsClientConfig,
+  loadAnalyticsConfig,
+} from './analytics-env.js';
+export type { AnalyticsClientEnv, AnalyticsEnv } from './analytics-env.js';
 export { cartEnvSchema, loadCartConfig } from './cart-env.js';
 export type { CartEnv } from './cart-env.js';
 export { gatewayEnvSchema, loadGatewayConfig } from './gateway-env.js';

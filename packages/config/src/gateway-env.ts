@@ -13,10 +13,13 @@ export const gatewayEnvSchema = z.object({
   FRONTEND_ORIGIN: z.url(),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(MIN_RATE_WINDOW_MS),
   RATE_LIMIT_MAX: z.coerce.number().int().min(1),
+  // Anonymous analytics has its own per-IP cap, so a flood cannot fill the analytics stream.
+  ANALYTICS_RATE_LIMIT_MAX: z.coerce.number().int().min(1),
   SERVICE_URL_AUTH: z.url(),
   SERVICE_URL_CATALOG: z.url(),
   SERVICE_URL_CART: z.url(),
   SERVICE_URL_ORDER: z.url(),
+  SERVICE_URL_ANALYTICS: z.url(),
 });
 
 export type GatewayEnv = z.output<typeof gatewayEnvSchema>;

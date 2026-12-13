@@ -16,6 +16,8 @@ export function buildRoutes(config: GatewayEnv): GatewayRoute[] {
     { prefix: '/api/catalog', target: config.SERVICE_URL_CATALOG, access: 'public' },
     { prefix: '/api/cart', target: config.SERVICE_URL_CART, access: 'user' },
     { prefix: '/api/orders', target: config.SERVICE_URL_ORDER, access: 'user' },
+    // Anonymous: browsers send events with no identity, so the service needs no user headers.
+    { prefix: '/api/analytics', target: config.SERVICE_URL_ANALYTICS, access: 'public' },
     // Razorpay calls the webhook without our cookie; the service checks its signature instead.
     { prefix: '/api/payments', target: config.SERVICE_URL_ORDER, access: 'public' },
   ];

@@ -33,7 +33,7 @@ export async function startConsumer(
   };
 }
 
-async function ensureGroup(redis: Redis, settings: ConsumerSettings): Promise<void> {
+export async function ensureGroup(redis: Redis, settings: ConsumerSettings): Promise<void> {
   try {
     // Defaults to 0 so a group created later still receives entries written before it existed.
     await redis.xgroup(
