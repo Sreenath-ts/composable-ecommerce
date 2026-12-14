@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "seed:admin": "tsx src/seed/seed-admin.ts"
   },
   "dependencies": {
     "@composable/config": "*",

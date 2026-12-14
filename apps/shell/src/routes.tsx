@@ -1,10 +1,12 @@
 import { lazy } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './layout/Layout';
 import { LoginPage, RegisterPage } from './auth/AuthPages';
 import { ProfilePage } from './auth/ProfilePage';
 import { OrdersPage } from './orders/OrdersPage';
 import { RouteTracker } from './analytics/RouteTracker';
+import { AnalyticsDashboard } from './dashboard/AnalyticsDashboard';
+import { DashboardPage } from './dashboard/DashboardPage';
 
 // lazy() defers each remote's download until its route renders, so the shell loads fast.
 const CartRemote = lazy(() => import('cart/App'));
@@ -36,6 +38,10 @@ export function AppRoutes() {
           <Route path="register" element={<RegisterPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="orders" element={<OrdersPage />} />
+          <Route path="dashboard" element={<DashboardPage />}>
+            <Route index element={<Navigate to="analytics" replace />} />
+            <Route path="analytics" element={<AnalyticsDashboard />} />
+          </Route>
         </Route>
       </Routes>
     </>

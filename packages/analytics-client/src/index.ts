@@ -1,7 +1,7 @@
 import type { AnalyticsEvent, AnalyticsEventType } from '@composable/shared-types';
 import { createAnalyticsClient, type AnalyticsClient } from './client.js';
 import { attachPageLifecycle } from './lifecycle.js';
-import { getSessionId } from './session.js';
+import { createSessionTracker, type SessionTracker } from './session.js';
 
 // Matches the gateway route for the analytics service.
 export const ANALYTICS_ENDPOINT = '/api/analytics/events';
@@ -11,6 +11,7 @@ export interface AnalyticsSettings {
   flushIntervalMs: number;
   maxBuffered: number;
   retryBackoffMs: number;
+  sessionIdleMs: number;
 }
 
 // The client fills in sessionId and occurredAt, so callers pass only what they know.
@@ -20,7 +21,7 @@ export type TrackableEvent = {
 
 interface ActiveAnalytics {
   client: AnalyticsClient;
-  sessionId: string;
+  session: SessionTracker;
 }
 
 let active: ActiveAnalytics | null = null;
@@ -31,7 +32,12 @@ export function initAnalytics(settings: AnalyticsSettings): void {
   if (active !== null) {
     return;
   }
-  const sessionId = getSessionId(window.sessionStorage, () => crypto.randomUUID());
+  const session = createSessionTracker({
+    store: window.sessionStorage,
+    newId: () => crypto.randomUUID(),
+    idleMs: settings.sessionIdleMs,
+    now: () => Date.now(),
+  });
   const client = createAnalyticsClient({
     endpoint: ANALYTICS_ENDPOINT,
     batchSize: settings.batchSize,
@@ -42,7 +48,7 @@ export function initAnalytics(settings: AnalyticsSettings): void {
     beacon: (url, data) => navigator.sendBeacon(url, data),
   });
   attachPageLifecycle(client, document, window);
-  active = { client, sessionId };
+  active = { client, session };
 }
 
 // No-op until initAnalytics runs, so a remote opened on its own port still works without tracking.
@@ -52,7 +58,7 @@ export function track(event: TrackableEvent): void {
   }
   active.client.track({
     ...event,
-    sessionId: active.sessionId,
+    sessionId: active.session.currentSessionId(),
     occurredAt: new Date().toISOString(),
   });
 }

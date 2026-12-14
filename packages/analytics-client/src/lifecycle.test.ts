@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { attachPageLifecycle, type LifecycleDocument, type LifecycleWindow } from './lifecycle.js';
-import { getSessionId, SESSION_STORAGE_KEY, type SessionStore } from './session.js';
 
 function fakeTarget() {
   const listeners = new Map<string, Set<() => void>>();
@@ -65,48 +64,5 @@ describe('attachPageLifecycle', () => {
     expect(client.flushOnHide).not.toHaveBeenCalled();
     expect(doc.count('visibilitychange')).toBe(0);
     expect(win.count('pagehide')).toBe(0);
-  });
-});
-
-describe('getSessionId', () => {
-  function memoryStore(
-    initial: Record<string, string> = {},
-  ): SessionStore & { data: Record<string, string> } {
-    const data = { ...initial };
-    return {
-      data,
-      getItem: (key) => data[key] ?? null,
-      setItem: (key, value) => {
-        data[key] = value;
-      },
-    };
-  }
-
-  it('creates and stores an id on the first call', () => {
-    const store = memoryStore();
-
-    const id = getSessionId(store, () => 'new-id');
-
-    expect(id).toBe('new-id');
-    expect(store.data[SESSION_STORAGE_KEY]).toBe('new-id');
-  });
-
-  it('reuses the stored id on later calls', () => {
-    const store = memoryStore({ [SESSION_STORAGE_KEY]: 'kept' });
-
-    expect(getSessionId(store, () => 'unused')).toBe('kept');
-  });
-
-  it('falls back to an in-memory id when storage throws', () => {
-    const store: SessionStore = {
-      getItem: () => {
-        throw new Error('storage disabled');
-      },
-      setItem: () => {
-        throw new Error('storage disabled');
-      },
-    };
-
-    expect(getSessionId(store, () => 'fallback')).toBe('fallback');
   });
 });

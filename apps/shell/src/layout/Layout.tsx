@@ -11,6 +11,7 @@ import {
   ToastRegion,
   joinClasses,
 } from '@composable/ui';
+import { useAccount } from '../auth/use-account';
 import { SearchBox } from './SearchBox';
 import { SessionControls } from './SessionControls';
 
@@ -28,6 +29,7 @@ export function Layout() {
   const status = useConnectionStatus();
   const itemCount = useCartStore(selectItemCount);
   const signedIn = useCartStore((store) => store.signedIn);
+  const account = useAccount();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // The cart store is shared, so one init here covers the shell and every remote.
@@ -55,6 +57,11 @@ export function Layout() {
             {signedIn === true && (
               <NavLink to="/orders" className={navLinkClass}>
                 Orders
+              </NavLink>
+            )}
+            {account?.role === 'admin' && (
+              <NavLink to="/dashboard" className={navLinkClass}>
+                Dashboard
               </NavLink>
             )}
           </nav>

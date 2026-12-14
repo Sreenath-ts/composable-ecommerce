@@ -4,6 +4,8 @@ export const ANALYTICS_EVENT_TYPES = [
   'product_view',
   'add_to_cart',
   'checkout_start',
+  'prefetch_issued',
+  'prefetch_hit',
 ] as const;
 
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
@@ -23,6 +25,10 @@ export interface PageViewEvent extends AnalyticsEventBase {
 export interface ProductViewEvent extends AnalyticsEventBase {
   type: 'product_view';
   productId: string;
+  slug: string;
+  // Only set when the page fetched its data over the network. A view served from a prefetch
+  // has no loadMs here; it is reported by prefetch_hit instead.
+  loadMs?: number;
 }
 
 export interface AddToCartEvent extends AnalyticsEventBase {
@@ -35,8 +41,49 @@ export interface CheckoutStartEvent extends AnalyticsEventBase {
   type: 'checkout_start';
 }
 
-export type AnalyticsEvent = PageViewEvent | ProductViewEvent | AddToCartEvent | CheckoutStartEvent;
+// Sent when a prefetch response arrives. Bytes are what the prefetch cost the network.
+export interface PrefetchIssuedEvent extends AnalyticsEventBase {
+  type: 'prefetch_issued';
+  slug: string;
+  bytes: number;
+  // Absent for hover prefetches, which are not chosen from a prediction.
+  probability?: number;
+}
+
+export interface PrefetchHitEvent extends AnalyticsEventBase {
+  type: 'prefetch_hit';
+  slug: string;
+  // Time from the page mounting to its data being ready from the cache.
+  loadMs: number;
+}
+
+export type AnalyticsEvent =
+  | PageViewEvent
+  | ProductViewEvent
+  | AddToCartEvent
+  | CheckoutStartEvent
+  | PrefetchIssuedEvent
+  | PrefetchHitEvent;
 
 export interface AnalyticsBatch {
   events: AnalyticsEvent[];
+}
+
+export interface NextProductDto {
+  slug: string;
+  p: number;
+}
+
+export interface PrefetchMetricsDto {
+  from: string;
+  to: string;
+  prefetchesIssued: number;
+  prefetchHits: number;
+  hitRate: number | null;
+  wastedPrefetches: number;
+  wasteRate: number | null;
+  totalPrefetchKb: number;
+  wastedKb: number;
+  avgHitLoadMs: number | null;
+  avgMissLoadMs: number | null;
 }

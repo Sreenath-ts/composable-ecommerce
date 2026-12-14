@@ -23,6 +23,7 @@ function event(index: number) {
     sessionId: `s-${index}`,
     occurredAt: '2026-01-01T10:00:00.000Z',
     productId: `p-${index}`,
+    slug: `p-${index}`,
   };
 }
 
@@ -110,6 +111,7 @@ describe.skipIf(REDIS_URL === undefined)('analytics bulk worker', () => {
           receivedAt: new Date(),
           sessionId: 'replayed',
           productId: 'replayed',
+          slug: 'replayed',
         },
       ]),
     ).resolves.toBeUndefined();

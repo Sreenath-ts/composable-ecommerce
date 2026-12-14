@@ -5,10 +5,12 @@ import webpack from 'webpack';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
 import { loadConfig } from '@composable/config';
 import tailwindcss from '@tailwindcss/postcss';
+import { loadPrefetchClientConfig } from '@composable/config';
 
 const appDir = path.dirname(fileURLToPath(import.meta.url));
 process.loadEnvFile(path.join(appDir, '..', '..', '.env'));
 const env = loadConfig(process.env);
+const prefetch = loadPrefetchClientConfig(process.env);
 const { ModuleFederationPlugin } = webpack.container;
 
 // The shell runs on another origin, so the browser needs permission to load this remote's entry.
@@ -57,6 +59,13 @@ const config: Configuration = {
         'react-router': { singleton: true },
         '@composable/ui': { singleton: true },
       },
+    }),
+    new webpack.DefinePlugin({
+      __PREFETCH_SETTINGS__: JSON.stringify({
+        hoverDelayMs: prefetch.PREFETCH_HOVER_DELAY_MS,
+        probabilityThreshold: prefetch.PREFETCH_PROBABILITY_THRESHOLD,
+        maxPerPage: prefetch.PREFETCH_MAX_PER_PAGE,
+      }),
     }),
     new HtmlWebpackPlugin({ template: './index.html' }),
   ],

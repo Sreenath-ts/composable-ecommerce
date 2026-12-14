@@ -23,6 +23,13 @@ export const analyticsEnvSchema = z.object({
   CONSUMER_MAX_RETRIES: z.coerce.number().int().min(1).max(20),
   CONSUMER_CLAIM_IDLE_MS: z.coerce.number().int().min(1000),
   ANALYTICS_EVENT_TTL_DAYS: z.coerce.number().int().min(1).max(365),
+  // Catalog is called for a product's category and its same-category pool (the fallback).
+  SERVICE_URL_CATALOG: z.url(),
+  // How often the pairing job rebuilds next_products. Predictions lag by at most one interval.
+  NEXT_PRODUCTS_JOB_INTERVAL_MS: z.coerce.number().int().min(60_000),
+  // Only views from this many days back feed the pairing counts, so old habits fade out.
+  NEXT_PRODUCTS_LOOKBACK_DAYS: z.coerce.number().int().min(1).max(90),
+  NEXT_PRODUCTS_CACHE_TTL_MS: z.coerce.number().int().min(0),
 });
 
 export type AnalyticsEnv = z.output<typeof analyticsEnvSchema>;
@@ -37,6 +44,8 @@ export const analyticsClientEnvSchema = z.object({
   ANALYTICS_FLUSH_INTERVAL_MS: z.coerce.number().int().min(500),
   ANALYTICS_MAX_BUFFERED_EVENTS: z.coerce.number().int().min(1),
   ANALYTICS_RETRY_BACKOFF_MS: z.coerce.number().int().min(1000),
+  // A tab that stays quiet this long starts a new session, so one id never spans separate visits.
+  ANALYTICS_SESSION_IDLE_MS: z.coerce.number().int().min(60_000),
 });
 
 export type AnalyticsClientEnv = z.output<typeof analyticsClientEnvSchema>;

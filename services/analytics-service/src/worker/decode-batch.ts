@@ -55,10 +55,19 @@ function toDocument(
     case 'page_view':
       return { ...base, path: event.path };
     case 'product_view':
-      return { ...base, productId: event.productId };
+      return { ...base, productId: event.productId, slug: event.slug, loadMs: event.loadMs };
     case 'add_to_cart':
       return { ...base, sku: event.sku, qty: event.qty };
     case 'checkout_start':
       return base;
+    case 'prefetch_issued':
+      return {
+        ...base,
+        slug: event.slug,
+        bytes: event.bytes,
+        probability: event.probability,
+      };
+    case 'prefetch_hit':
+      return { ...base, slug: event.slug, loadMs: event.loadMs };
   }
 }

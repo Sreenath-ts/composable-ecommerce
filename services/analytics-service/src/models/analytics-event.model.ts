@@ -13,8 +13,12 @@ const analyticsEventSchema = new Schema(
     sessionId: { type: String, required: true },
     path: { type: String },
     productId: { type: String },
+    slug: { type: String },
     sku: { type: String },
     qty: { type: Number },
+    loadMs: { type: Number },
+    bytes: { type: Number },
+    probability: { type: Number },
   },
   { collection: ANALYTICS_COLLECTION, versionKey: false },
 );

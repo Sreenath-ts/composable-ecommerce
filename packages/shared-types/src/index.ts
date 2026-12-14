@@ -30,7 +30,11 @@ export type {
   AnalyticsEvent,
   AnalyticsEventType,
   CheckoutStartEvent,
+  NextProductDto,
   PageViewEvent,
+  PrefetchHitEvent,
+  PrefetchIssuedEvent,
+  PrefetchMetricsDto,
   ProductViewEvent,
 } from './analytics.js';
 export { EVENT_NAMES, STOCK_CHANGE_REASONS } from './events.js';

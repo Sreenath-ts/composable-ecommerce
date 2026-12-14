@@ -6,8 +6,18 @@ import { createApp } from './app.js';
 import { createStreamWriter } from './ingest/stream-writer.js';
 import { createAnalyticsEventModel } from './models/analytics-event.model.js';
 import { createMongooseEventRepository } from './repository/event.repository.js';
+import { createCatalogClient } from './catalog/catalog-client.js';
+import { createPrefetchMetricsSource } from './metrics/prefetch-metrics.source.js';
+import { NEXT_PRODUCTS_PER_PRODUCT } from './constants.js';
 import { createAnalyticsRouter } from './routes/analytics.router.js';
+import { createPredictionRouter } from './routes/prediction.router.js';
+import { createNextProductsModel } from './prediction/next-products.model.js';
+import { createNextProductsStore } from './prediction/next-products.store.js';
+import { createPredictionService } from './prediction/next-products.service.js';
+import { startNextProductsJob } from './prediction/next-products-job.js';
 import { startBulkWorker } from './worker/bulk-worker.js';
+
+const DAY_MS = 86_400_000;
 
 // Node 22 reads the root .env directly; throws if the file is missing, so copy .env.example first.
 process.loadEnvFile(fileURLToPath(new URL('../../../.env', import.meta.url)));
@@ -39,8 +49,28 @@ async function main(): Promise<void> {
     createMongooseEventRepository(model),
   );
 
+  const predictions = createNextProductsModel();
+  const store = createNextProductsStore(model, predictions, NEXT_PRODUCTS_PER_PRODUCT);
+  const learnJob = startNextProductsJob(store, {
+    intervalMs: config.NEXT_PRODUCTS_JOB_INTERVAL_MS,
+    lookbackDays: config.NEXT_PRODUCTS_LOOKBACK_DAYS,
+  });
+  const predictionService = createPredictionService({
+    store,
+    catalog: createCatalogClient(config.SERVICE_URL_CATALOG),
+    perProduct: NEXT_PRODUCTS_PER_PRODUCT,
+    lookbackMs: config.NEXT_PRODUCTS_LOOKBACK_DAYS * DAY_MS,
+    cacheTtlMs: config.NEXT_PRODUCTS_CACHE_TTL_MS,
+  });
+
   const app = createApp({
-    router: createAnalyticsRouter(writer, config.ANALYTICS_MAX_BATCH_EVENTS),
+    routers: [
+      createAnalyticsRouter(writer, config.ANALYTICS_MAX_BATCH_EVENTS),
+      createPredictionRouter({
+        predictions: predictionService,
+        metrics: createPrefetchMetricsSource(model),
+      }),
+    ],
     maxBodyBytes: config.ANALYTICS_MAX_BODY_BYTES,
   });
   const server = app.listen(config.ANALYTICS_PORT, () => {
@@ -49,6 +79,7 @@ async function main(): Promise<void> {
 
   process.once('SIGTERM', () => {
     server.close();
+    learnJob.stop();
     void worker.stop().then(async () => {
       redis.disconnect();
       await mongoose.disconnect();

@@ -1,6 +1,13 @@
 import { CART_MAX_QTY_PER_LINE, SKU_MAX_LENGTH } from '@composable/shared-types';
 import { z } from 'zod';
-import { PATH_MAX_LENGTH, PRODUCT_ID_MAX_LENGTH, SESSION_ID_MAX_LENGTH } from '../constants.js';
+import {
+  MAX_LOAD_MS,
+  MAX_PREFETCH_BYTES,
+  PATH_MAX_LENGTH,
+  PRODUCT_ID_MAX_LENGTH,
+  SESSION_ID_MAX_LENGTH,
+  SLUG_MAX_LENGTH,
+} from '../constants.js';
 
 // The browser is untrusted: every field is bounded so one event cannot bloat the stream or the database.
 const baseEventShape = {
@@ -18,6 +25,23 @@ const productViewSchema = z.object({
   ...baseEventShape,
   type: z.literal('product_view'),
   productId: z.string().min(1).max(PRODUCT_ID_MAX_LENGTH),
+  slug: z.string().min(1).max(SLUG_MAX_LENGTH),
+  loadMs: z.number().min(0).max(MAX_LOAD_MS).optional(),
+});
+
+const prefetchIssuedSchema = z.object({
+  ...baseEventShape,
+  type: z.literal('prefetch_issued'),
+  slug: z.string().min(1).max(SLUG_MAX_LENGTH),
+  bytes: z.number().int().min(0).max(MAX_PREFETCH_BYTES),
+  probability: z.number().min(0).max(1).optional(),
+});
+
+const prefetchHitSchema = z.object({
+  ...baseEventShape,
+  type: z.literal('prefetch_hit'),
+  slug: z.string().min(1).max(SLUG_MAX_LENGTH),
+  loadMs: z.number().min(0).max(MAX_LOAD_MS),
 });
 
 const addToCartSchema = z.object({
@@ -38,6 +62,8 @@ export const analyticsEventSchema = z.discriminatedUnion('type', [
   productViewSchema,
   addToCartSchema,
   checkoutStartSchema,
+  prefetchIssuedSchema,
+  prefetchHitSchema,
 ]);
 
 export type AnalyticsEventInput = z.output<typeof analyticsEventSchema>;

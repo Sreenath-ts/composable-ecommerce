@@ -29,7 +29,7 @@ function fakeWriter(behaviour: 'ok' | 'fail' = 'ok') {
 
 function appWith(writer: EventWriter) {
   return createApp({
-    router: createAnalyticsRouter(writer, MAX_BATCH),
+    routers: [createAnalyticsRouter(writer, MAX_BATCH)],
     maxBodyBytes: MAX_BODY_BYTES,
   });
 }

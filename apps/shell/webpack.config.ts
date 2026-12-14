@@ -59,7 +59,9 @@ const config: Configuration = {
         '@composable/ui': { singleton: true },
       },
     }),
-    new HtmlWebpackPlugin({ template: './index.html' }),
+    // Absolute script paths: the shell serves nested routes such as /dashboard/analytics, and a
+    // relative "main.js" would resolve to /dashboard/main.js on a full page load.
+    new HtmlWebpackPlugin({ template: './index.html', publicPath: '/' }),
     // Build-time constants: the browser has no process.env, so the shell bakes these values in.
     new webpack.DefinePlugin({
       __ANALYTICS_SETTINGS__: JSON.stringify({
@@ -67,6 +69,7 @@ const config: Configuration = {
         flushIntervalMs: analytics.ANALYTICS_FLUSH_INTERVAL_MS,
         maxBuffered: analytics.ANALYTICS_MAX_BUFFERED_EVENTS,
         retryBackoffMs: analytics.ANALYTICS_RETRY_BACKOFF_MS,
+        sessionIdleMs: analytics.ANALYTICS_SESSION_IDLE_MS,
       }),
     }),
   ],

@@ -2,16 +2,18 @@ import express, { type ErrorRequestHandler, type Express, type Router } from 'ex
 import { fail } from './http/envelope.js';
 
 export interface AppOptions {
-  router: Router;
+  routers: readonly Router[];
   maxBodyBytes: number;
 }
 
-export function createApp({ router, maxBodyBytes }: AppOptions): Express {
+export function createApp({ routers, maxBodyBytes }: AppOptions): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: maxBodyBytes }));
 
-  app.use('/api/analytics', router);
+  for (const router of routers) {
+    app.use('/api/analytics', router);
+  }
 
   app.use((_req, res) => {
     res.status(404).json(fail('Route not found'));

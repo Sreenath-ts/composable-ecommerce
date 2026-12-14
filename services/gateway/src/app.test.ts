@@ -50,8 +50,12 @@ function accessCookie(
   sub: string,
   secret = JWT_SECRET,
   expiresIn: string | number = '15m',
+  role = 'customer',
 ): string {
-  const token = jwt.sign({ sub }, secret, { algorithm: 'HS256', expiresIn: expiresIn as '15m' });
+  const token = jwt.sign({ sub, role }, secret, {
+    algorithm: 'HS256',
+    expiresIn: expiresIn as '15m',
+  });
   return `access_token=${token}`;
 }
 
@@ -244,5 +248,40 @@ describe('rate limit', () => {
     }
 
     expect(statuses).toEqual([200, 200, 200, 429]);
+  });
+});
+
+describe('admin-only routes', () => {
+  it('returns 401 on prefetch metrics without a cookie', async () => {
+    const response = await request(app).get('/api/analytics/prefetch-metrics');
+
+    expect(response.status).toBe(401);
+  });
+
+  it('returns 403 on prefetch metrics for a signed-in customer', async () => {
+    const response = await request(app)
+      .get('/api/analytics/prefetch-metrics')
+      .set('Cookie', accessCookie('user-1'));
+
+    expect(response.status).toBe(403);
+    expect(response.body.error).toBe('Admin only');
+  });
+
+  it('proxies prefetch metrics to the analytics service for an admin', async () => {
+    const response = await request(app)
+      .get('/api/analytics/prefetch-metrics?from=2026-06-01T00:00:00.000Z')
+      .set('Cookie', accessCookie('admin-1', JWT_SECRET, '15m', 'admin'));
+
+    expect(response.status).toBe(200);
+    expect(response.body.path).toBe(
+      '/api/analytics/prefetch-metrics?from=2026-06-01T00:00:00.000Z',
+    );
+  });
+
+  it('keeps the ordinary analytics ingest anonymous', async () => {
+    const response = await request(app).post('/api/analytics/events').send({ events: [] });
+
+    expect(response.status).not.toBe(401);
+    expect(response.status).not.toBe(403);
   });
 });

@@ -4,7 +4,7 @@ import type { RequestHandler } from 'express';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import { findRoute, type GatewayRoute } from '../config/routes.js';
 import { fail } from '../http/envelope.js';
-import { getUserId } from '../middleware/identity.js';
+import { getUserId, getUserRole } from '../middleware/identity.js';
 
 const UPSTREAM_UNAVAILABLE = 502;
 
@@ -24,8 +24,12 @@ export function createProxyHandler(
       return;
     }
 
-    if (route.access === 'user' && getUserId(res) === undefined) {
+    if (route.access !== 'public' && getUserId(res) === undefined) {
       res.status(401).json(fail('Sign in required'));
+      return;
+    }
+    if (route.access === 'admin' && getUserRole(res) !== 'admin') {
+      res.status(403).json(fail('Admin only'));
       return;
     }
 

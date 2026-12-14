@@ -1,4 +1,9 @@
-import type { ApiEnvelope, ProductDto, ProductPageDto } from '@composable/shared-types';
+import type {
+  ApiEnvelope,
+  NextProductDto,
+  ProductDto,
+  ProductPageDto,
+} from '@composable/shared-types';
 
 export interface ProductListParams {
   q?: string;
@@ -31,4 +36,9 @@ export function listProducts(params: ProductListParams): Promise<ProductPageDto>
 
 export function getProduct(slug: string): Promise<ProductDto> {
   return request<ProductDto>(`/api/catalog/products/${encodeURIComponent(slug)}`);
+}
+
+// Predictions come from the analytics service through the gateway; the caller treats failure as "no prediction".
+export function getNextProducts(slug: string): Promise<NextProductDto[]> {
+  return request<NextProductDto[]>(`/api/analytics/next/${encodeURIComponent(slug)}`);
 }

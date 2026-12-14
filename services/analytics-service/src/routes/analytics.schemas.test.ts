@@ -17,6 +17,7 @@ const productView = {
   sessionId: SESSION_ID,
   occurredAt: OCCURRED_AT,
   productId: 'p-1',
+  slug: 'p-1',
 };
 const addToCart = {
   type: 'add_to_cart',
@@ -40,6 +41,20 @@ describe('analyticsEventSchema', () => {
       product_view: productView,
       add_to_cart: addToCart,
       checkout_start: checkoutStart,
+      prefetch_issued: {
+        type: 'prefetch_issued',
+        sessionId: SESSION_ID,
+        occurredAt: OCCURRED_AT,
+        slug: 'p-1',
+        bytes: 2048,
+      },
+      prefetch_hit: {
+        type: 'prefetch_hit',
+        sessionId: SESSION_ID,
+        occurredAt: OCCURRED_AT,
+        slug: 'p-1',
+        loadMs: 3,
+      },
     };
     for (const type of ANALYTICS_EVENT_TYPES) {
       expect(analyticsEventSchema.safeParse(samples[type]).success).toBe(true);

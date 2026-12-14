@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { track } from '@composable/analytics-client';
 import { useCartStore } from '@composable/cart-store';
@@ -15,26 +16,44 @@ import {
   joinClasses,
   useToastStore,
 } from '@composable/ui';
-import { getProduct } from './catalog-api';
 import { LiveStock } from './LiveStock';
-import { useRemoteData } from './use-remote-data';
+import { usePrefetchScheduler } from './prefetch/PrefetchProvider';
+import { useProductViewTracking } from './prefetch/use-product-view-tracking';
+import { productQueryOptions } from './product-query';
+import { getProduct } from './catalog-api';
 
 export function ProductDetailPage() {
   const { slug = '' } = useParams();
-  const { state, retry } = useRemoteData(slug, () => getProduct(slug));
+  // Keyed by slug so a move to another product starts with fresh view and prefetch state.
+  return <ProductContent key={slug} slug={slug} />;
+}
+
+function ProductContent({ slug }: { slug: string }) {
+  const query = useQuery(productQueryOptions(slug, getProduct));
+  const scheduler = usePrefetchScheduler();
+  useProductViewTracking(slug, query.data);
+
+  useEffect(() => {
+    void scheduler.predictFor(slug);
+  }, [scheduler, slug]);
 
   return (
     <section className="flex flex-col gap-6">
       <Link to=".." className="w-fit text-sm font-medium text-brand-700 underline">
         Back to catalog
       </Link>
-      {state.status === 'loading' && (
+      {query.isPending && (
         <LoadingRegion label="Loading product">
           <Skeleton className="h-72 w-full" />
         </LoadingRegion>
       )}
-      {state.status === 'error' && <ProductError message={state.message} onRetry={retry} />}
-      {state.status === 'ready' && <ProductView product={state.value} />}
+      {query.isError && (
+        <ProductError
+          message={query.error instanceof Error ? query.error.message : 'Could not load this data'}
+          onRetry={() => void query.refetch()}
+        />
+      )}
+      {query.data !== undefined && <ProductView product={query.data} />}
     </section>
   );
 }
@@ -51,10 +70,6 @@ function ProductView({ product }: { product: ProductDto }) {
   const variant = product.variants[0];
   // Variants are picked by SKU, so the stock badge and the cart line always refer to the same item.
   const [selectedSku, setSelectedSku] = useState(variant?.sku ?? '');
-
-  useEffect(() => {
-    track({ type: 'product_view', productId: product.id });
-  }, [product.id]);
 
   if (variant === undefined) {
     return (
