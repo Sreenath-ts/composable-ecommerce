@@ -1,3 +1,4 @@
+import { getLogger } from '@composable/logger';
 import type { StockSnapshot } from '@composable/shared-types';
 import { z } from 'zod';
 
@@ -27,13 +28,13 @@ export async function lookupStock(baseUrl: string, sku: string): Promise<StockLo
     }
     const parsed = stockEnvelopeSchema.safeParse(await response.json());
     if (!parsed.success) {
-      console.error(`inventory returned an unexpected body for ${sku}`);
+      getLogger().error(`inventory returned an unexpected body for ${sku}`);
       return { status: 'failed' };
     }
     const { sku: foundSku, available } = parsed.data.data;
     return { status: 'found', snapshot: { sku: foundSku, available } };
   } catch (error) {
-    console.error(`stock lookup for ${sku} failed`, error);
+    getLogger().error(`stock lookup for ${sku} failed`, { error });
     return { status: 'failed' };
   }
 }

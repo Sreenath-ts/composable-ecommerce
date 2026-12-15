@@ -1,3 +1,4 @@
+import { getLogger } from '@composable/logger';
 import type { CreateOrderResponse } from '@composable/shared-types';
 import { OrderError } from './order-errors.js';
 import type { OrderDeps } from './order-deps.js';
@@ -68,7 +69,7 @@ export async function createOrder(
     });
     return { orderId, razorpayOrderId, amountPaise, currency: deps.currency, keyId: deps.keyId };
   } catch (error) {
-    console.error('order could not be created at the payment provider', error);
+    getLogger().error('order could not be created at the payment provider', { error });
     await releaseAll(deps, lines);
     throw new OrderError(502, 'Payment provider unavailable');
   }

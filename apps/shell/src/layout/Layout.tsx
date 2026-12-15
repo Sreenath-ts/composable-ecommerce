@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { selectItemCount, useCartStore } from '@composable/cart-store';
 import { useConnectionStatus } from '@composable/realtime-client';
@@ -14,9 +14,8 @@ import {
 import { useAccount } from '../auth/use-account';
 import { SearchBox } from './SearchBox';
 import { SessionControls } from './SessionControls';
-
-// The drawer is a cart remote export; it loads only when the user opens the cart.
-const CartDrawer = lazy(() => import('cart/CartDrawer'));
+import { RemoteBoundary } from '../remotes/RemoteBoundary';
+import { loadCartDrawer } from '../remotes/remote-modules';
 
 function navLinkClass({ isActive }: { isActive: boolean }): string {
   return joinClasses(
@@ -88,9 +87,11 @@ export function Layout() {
         </Suspense>
       </main>
       {drawerOpen && (
-        <Suspense fallback={null}>
-          <CartDrawer open onClose={() => setDrawerOpen(false)} />
-        </Suspense>
+        <RemoteBoundary
+          name="Cart drawer"
+          load={loadCartDrawer}
+          props={{ open: true, onClose: () => setDrawerOpen(false) }}
+        />
       )}
       <ToastRegion />
     </div>

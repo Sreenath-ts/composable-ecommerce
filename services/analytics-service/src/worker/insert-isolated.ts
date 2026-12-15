@@ -1,3 +1,4 @@
+import { getLogger } from '@composable/logger';
 import type { AnalyticsEventDocument } from '../models/analytics-event.model.js';
 import type { EventRepository } from '../repository/event.repository.js';
 
@@ -18,7 +19,9 @@ export async function insertIsolatingFailures(
     await repository.insertMany(documents);
     return { stored: ids, failed: [] };
   } catch (error: unknown) {
-    console.error(`bulk insert of ${documents.length} events failed, retrying one by one`, error);
+    getLogger().error(`bulk insert of ${documents.length} events failed, retrying one by one`, {
+      error,
+    });
   }
 
   const stored: string[] = [];
@@ -29,7 +32,7 @@ export async function insertIsolatingFailures(
       await repository.insertMany([document]);
       stored.push(id);
     } catch (error: unknown) {
-      console.error(`event ${id} could not be stored`, error);
+      getLogger().error(`event ${id} could not be stored`, { error });
       failed.push(id);
     }
   }

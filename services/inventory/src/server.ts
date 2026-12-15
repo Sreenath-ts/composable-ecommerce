@@ -1,5 +1,7 @@
 import { fileURLToPath } from 'node:url';
-import { loadInventoryConfig } from '@composable/config';
+import { loadInventoryConfig, loadRuntimeConfig } from '@composable/config';
+import { createLogger, setActiveLogger } from '@composable/logger';
+import { closeHttpServer, installShutdown } from '@composable/service-runtime';
 import { Redis } from 'ioredis';
 import mongoose from 'mongoose';
 import { createApp } from './app.js';
@@ -11,6 +13,10 @@ import { createStockService } from './services/stock.service.js';
 
 // Node 22 reads the root .env directly; throws if the file is missing, so copy .env.example first.
 process.loadEnvFile(fileURLToPath(new URL('../../../.env', import.meta.url)));
+
+const runtime = loadRuntimeConfig(process.env);
+const logger = createLogger({ service: 'inventory', level: runtime.LOG_LEVEL });
+setActiveLogger(logger);
 
 async function main(): Promise<void> {
   const config = loadInventoryConfig(process.env);
@@ -39,17 +45,25 @@ async function main(): Promise<void> {
     stock,
   );
 
-  const server = createApp(stock).listen(config.INVENTORY_PORT, () => {
-    console.info(`inventory service listening on port ${config.INVENTORY_PORT}`);
+  const server = createApp(stock, logger).listen(config.INVENTORY_PORT, () => {
+    logger.info('inventory service listening', { port: config.INVENTORY_PORT });
   });
 
-  process.once('SIGTERM', () => {
-    server.close();
-    void consumer.stop().then(() => redis.disconnect());
+  installShutdown({
+    logger,
+    timeoutMs: runtime.SHUTDOWN_TIMEOUT_MS,
+    stopAccepting: () => closeHttpServer(server),
+    cleanup: [
+      () => consumer.stop(),
+      () => {
+        redis.disconnect();
+      },
+      () => mongoose.disconnect(),
+    ],
   });
 }
 
 main().catch((error: unknown) => {
-  console.error('inventory service failed to start', error);
+  logger.error('inventory service failed to start', { error });
   process.exitCode = 1;
 });

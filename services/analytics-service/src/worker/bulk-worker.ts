@@ -1,3 +1,4 @@
+import { getLogger } from '@composable/logger';
 import {
   claimStale,
   deliveryCount,
@@ -62,7 +63,7 @@ async function runLoop(
       const fresh = await readNew(redis, settings);
       await writeBatch(redis, settings, repository, now, fresh);
     } catch (error: unknown) {
-      console.error(`analytics worker ${settings.consumer} read failed, pausing`, error);
+      getLogger().error(`analytics worker ${settings.consumer} read failed, pausing`, { error });
       await pause(RETRY_PAUSE_MS);
     }
   }

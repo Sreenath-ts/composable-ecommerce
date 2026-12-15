@@ -1,12 +1,13 @@
 import type { GatewayEnv } from '@composable/config';
+import { createLogger, type Logger } from '@composable/logger';
+import { accessLog, createErrorHandler, requestId } from '@composable/service-runtime';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import express, { type ErrorRequestHandler, type Express } from 'express';
+import express, { type Express } from 'express';
 import { rateLimit, type Store } from 'express-rate-limit';
 import helmet from 'helmet';
 import { buildRoutes } from './config/routes.js';
 import { ok, fail } from './http/envelope.js';
-import { requestId } from './middleware/request-id.js';
 import { authenticate, stripForgedIdentity } from './middleware/identity.js';
 import { createProxyHandler } from './proxy/proxy.js';
 
@@ -15,13 +16,17 @@ export interface GatewayOptions {
   // Omitted in unit tests, where express-rate-limit uses its in-memory store.
   rateLimitStore?: Store;
   analyticsRateLimitStore?: Store;
+  logger?: Logger;
 }
+
+const silentLogger = createLogger({ service: 'gateway', level: 'error', silent: true });
 
 // Order matters: each layer assumes the ones above it already ran. See learning/phase-1.4.md.
 export function createApp({
   config,
   rateLimitStore,
   analyticsRateLimitStore,
+  logger = silentLogger,
 }: GatewayOptions): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -55,6 +60,7 @@ export function createApp({
     }),
   );
   app.use(requestId());
+  app.use(accessLog(logger));
   app.use(stripForgedIdentity());
   app.use(authenticate(config.JWT_SECRET));
   app.use(createProxyHandler(buildRoutes(config), config.GATEWAY_SIGNING_KEY));
@@ -63,14 +69,6 @@ export function createApp({
     res.status(404).json(fail('Route not found'));
   });
 
-  app.use(errorHandler);
+  app.use(createErrorHandler(logger));
   return app;
 }
-
-// Express treats a handler as an error handler only when it declares four parameters,
-// so the unused next argument has to stay.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
-  console.error('Unhandled gateway error', error);
-  res.status(500).json(fail('Internal server error'));
-};

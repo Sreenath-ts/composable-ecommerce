@@ -1,3 +1,4 @@
+import { getLogger } from '@composable/logger';
 import { PENDING_ORDER_PAGE_SIZE } from '../constants.js';
 import type { OrderDeps } from './order-deps.js';
 import { markExpired, markPaid } from './order-transitions.js';
@@ -20,7 +21,7 @@ export async function reconcileStalePending(deps: OrderDeps): Promise<ReconcileR
     try {
       payments = await deps.payments.fetchPayments(order.razorpayOrderId);
     } catch (error) {
-      console.error(`reconcile could not read payments for ${order.orderId}`, error);
+      getLogger().error(`reconcile could not read payments for ${order.orderId}`, { error });
       report.skipped += 1;
       continue;
     }

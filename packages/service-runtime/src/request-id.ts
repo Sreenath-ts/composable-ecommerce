@@ -6,6 +6,7 @@ export const REQUEST_ID_HEADER = 'x-request-id';
 // Accepts a client id only if it is short and plain, so a caller cannot inject log lines.
 const SAFE_REQUEST_ID = /^[\w.-]{1,128}$/;
 
+// Runs before proxies and loggers so every hop and every log line carries the same id.
 export function requestId(): RequestHandler {
   return (req, res, next) => {
     const incoming = req.get(REQUEST_ID_HEADER);

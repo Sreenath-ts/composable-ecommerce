@@ -1,5 +1,7 @@
 import { fileURLToPath } from 'node:url';
-import { eventTtlSeconds, loadAnalyticsConfig } from '@composable/config';
+import { eventTtlSeconds, loadAnalyticsConfig, loadRuntimeConfig } from '@composable/config';
+import { createLogger, setActiveLogger } from '@composable/logger';
+import { closeHttpServer, installShutdown } from '@composable/service-runtime';
 import { Redis } from 'ioredis';
 import mongoose from 'mongoose';
 import { createApp } from './app.js';
@@ -21,6 +23,10 @@ const DAY_MS = 86_400_000;
 
 // Node 22 reads the root .env directly; throws if the file is missing, so copy .env.example first.
 process.loadEnvFile(fileURLToPath(new URL('../../../.env', import.meta.url)));
+
+const runtime = loadRuntimeConfig(process.env);
+const logger = createLogger({ service: 'analytics', level: runtime.LOG_LEVEL });
+setActiveLogger(logger);
 
 async function main(): Promise<void> {
   const config = loadAnalyticsConfig(process.env);
@@ -72,22 +78,30 @@ async function main(): Promise<void> {
       }),
     ],
     maxBodyBytes: config.ANALYTICS_MAX_BODY_BYTES,
+    logger,
   });
   const server = app.listen(config.ANALYTICS_PORT, () => {
-    console.info(`analytics service listening on port ${config.ANALYTICS_PORT}`);
+    logger.info('analytics service listening', { port: config.ANALYTICS_PORT });
   });
 
-  process.once('SIGTERM', () => {
-    server.close();
-    learnJob.stop();
-    void worker.stop().then(async () => {
-      redis.disconnect();
-      await mongoose.disconnect();
-    });
+  installShutdown({
+    logger,
+    timeoutMs: runtime.SHUTDOWN_TIMEOUT_MS,
+    stopAccepting: () => {
+      learnJob.stop();
+      return closeHttpServer(server);
+    },
+    cleanup: [
+      () => worker.stop(),
+      () => {
+        redis.disconnect();
+      },
+      () => mongoose.disconnect(),
+    ],
   });
 }
 
 main().catch((error: unknown) => {
-  console.error('analytics service failed to start', error);
+  logger.error('analytics service failed to start', { error });
   process.exitCode = 1;
 });

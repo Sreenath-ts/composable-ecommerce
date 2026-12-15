@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { createPubSub } from '@composable/event-bus';
-import { loadCartConfig } from '@composable/config';
+import { loadCartConfig, loadRuntimeConfig } from '@composable/config';
+import { createLogger } from '@composable/logger';
+import { closeHttpServer, installShutdown } from '@composable/service-runtime';
 import { EVENT_NAMES } from '@composable/shared-types';
 import { Redis } from 'ioredis';
 import mongoose from 'mongoose';
@@ -14,6 +16,9 @@ import { createCartService } from './services/cart.service.js';
 
 // Node 22 reads the root .env directly; throws if the file is missing, so copy .env.example first.
 process.loadEnvFile(fileURLToPath(new URL('../../../.env', import.meta.url)));
+
+const runtime = loadRuntimeConfig(process.env);
+const logger = createLogger({ service: 'cart', level: runtime.LOG_LEVEL });
 
 async function main(): Promise<void> {
   const config = loadCartConfig(process.env);
@@ -45,20 +50,29 @@ async function main(): Promise<void> {
     cart,
   );
 
-  const server = createApp(cart, config.GATEWAY_SIGNING_KEY).listen(config.CART_PORT, () => {
-    console.info(`cart service listening on port ${config.CART_PORT}`);
-  });
+  const server = createApp(cart, config.GATEWAY_SIGNING_KEY, logger).listen(
+    config.CART_PORT,
+    () => {
+      logger.info('cart service listening', { port: config.CART_PORT });
+    },
+  );
 
-  process.once('SIGTERM', () => {
-    server.close();
-    void consumer.stop().then(() => {
-      pubsub.close();
-      redis.disconnect();
-    });
+  installShutdown({
+    logger,
+    timeoutMs: runtime.SHUTDOWN_TIMEOUT_MS,
+    stopAccepting: () => closeHttpServer(server),
+    cleanup: [
+      () => consumer.stop(),
+      () => pubsub.close(),
+      () => {
+        redis.disconnect();
+      },
+      () => mongoose.disconnect(),
+    ],
   });
 }
 
 main().catch((error: unknown) => {
-  console.error('cart service failed to start', error);
+  logger.error('cart service failed to start', { error });
   process.exitCode = 1;
 });

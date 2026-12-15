@@ -1,5 +1,7 @@
 import { fileURLToPath } from 'node:url';
-import { loadOrderConfig } from '@composable/config';
+import { loadOrderConfig, loadRuntimeConfig } from '@composable/config';
+import { createLogger, setActiveLogger } from '@composable/logger';
+import { closeHttpServer, installShutdown } from '@composable/service-runtime';
 import { Redis } from 'ioredis';
 import mongoose from 'mongoose';
 import { createApp } from './app.js';
@@ -16,6 +18,10 @@ import { reconcileStalePending } from './services/reconcile.js';
 process.loadEnvFile(fileURLToPath(new URL('../../../.env', import.meta.url)));
 
 const CURRENCY = 'INR';
+
+const runtime = loadRuntimeConfig(process.env);
+const logger = createLogger({ service: 'order-service', level: runtime.LOG_LEVEL });
+setActiveLogger(logger);
 
 async function main(): Promise<void> {
   const config = loadOrderConfig(process.env);
@@ -42,24 +48,36 @@ async function main(): Promise<void> {
     newOrderId: () => crypto.randomUUID(),
   };
 
-  const server = createApp(deps, config.GATEWAY_SIGNING_KEY).listen(config.ORDER_PORT, () => {
-    console.info(`order service listening on port ${config.ORDER_PORT}`);
-  });
+  const server = createApp(deps, config.GATEWAY_SIGNING_KEY, logger).listen(
+    config.ORDER_PORT,
+    () => {
+      logger.info('order service listening', { port: config.ORDER_PORT });
+    },
+  );
 
   const reconcileTimer = setInterval(() => {
     reconcileStalePending(deps).catch((error: unknown) => {
-      console.error('reconcile run failed', error);
+      logger.error('reconcile run failed', { error });
     });
   }, config.RECONCILE_INTERVAL_MS);
 
-  process.once('SIGTERM', () => {
-    clearInterval(reconcileTimer);
-    server.close();
-    redis.disconnect();
+  installShutdown({
+    logger,
+    timeoutMs: runtime.SHUTDOWN_TIMEOUT_MS,
+    stopAccepting: () => {
+      clearInterval(reconcileTimer);
+      return closeHttpServer(server);
+    },
+    cleanup: [
+      () => {
+        redis.disconnect();
+      },
+      () => mongoose.disconnect(),
+    ],
   });
 }
 
 main().catch((error: unknown) => {
-  console.error('order service failed to start', error);
+  logger.error('order service failed to start', { error });
   process.exitCode = 1;
 });

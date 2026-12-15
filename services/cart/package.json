@@ -11,6 +11,8 @@
     "@composable/config": "*",
     "@composable/event-bus": "*",
     "@composable/internal-auth": "*",
+    "@composable/logger": "*",
+    "@composable/service-runtime": "*",
     "@composable/shared-types": "*",
     "express": "^5.3.0",
     "ioredis": "^6.1.1",

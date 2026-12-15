@@ -27,4 +27,6 @@ export { orderEnvSchema, loadOrderConfig } from './order-env.js';
 export type { OrderEnv } from './order-env.js';
 export { realtimeEnvSchema, loadRealtimeConfig } from './realtime-env.js';
 export type { RealtimeEnv } from './realtime-env.js';
+export { runtimeEnvSchema, loadRuntimeConfig } from './runtime-env.js';
+export type { RuntimeEnv } from './runtime-env.js';
 export type { EnvSource } from './parse-env.js';

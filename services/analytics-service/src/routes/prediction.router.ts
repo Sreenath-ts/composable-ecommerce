@@ -1,3 +1,4 @@
+import { getLogger } from '@composable/logger';
 import { Router } from 'express';
 import { z } from 'zod';
 import { computePrefetchMetrics } from '../metrics/prefetch-metrics.js';
@@ -40,7 +41,7 @@ export function createPredictionRouter(options: PredictionRouterOptions): Router
       }
       res.json(ok(next));
     } catch (error: unknown) {
-      console.error('next-products lookup failed', error);
+      getLogger().error('next-products lookup failed', { error });
       res.status(503).json(fail('Predictions unavailable'));
     }
   });

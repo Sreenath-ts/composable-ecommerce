@@ -1,3 +1,4 @@
+import { getLogger } from '@composable/logger';
 import type { NextProductsStore } from './next-products.store.js';
 
 export interface LearnJobSettings {
@@ -31,7 +32,7 @@ export function startNextProductsJob(
       const since = new Date(current.getTime() - settings.lookbackDays * MS_PER_DAY);
       return await store.rebuild(since, current);
     } catch (error: unknown) {
-      console.error('next-products learn job failed', error);
+      getLogger().error('next-products learn job failed', { error });
       return null;
     } finally {
       running = false;

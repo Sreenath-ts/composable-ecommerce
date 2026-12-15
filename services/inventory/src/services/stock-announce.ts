@@ -1,3 +1,4 @@
+import { getLogger } from '@composable/logger';
 import type { StockChangedEvent, StockChangeReason } from '@composable/shared-types';
 import type { StockRecord } from '../models/stock.model.js';
 
@@ -42,6 +43,6 @@ export async function announce(
   try {
     await publisher.publishStockChanged(event);
   } catch (error) {
-    console.error(`stock.changed for ${state.sku} was not published`, error);
+    getLogger().error(`stock.changed for ${state.sku} was not published`, { error });
   }
 }

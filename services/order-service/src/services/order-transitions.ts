@@ -1,3 +1,4 @@
+import { getLogger } from '@composable/logger';
 import type { OrderRecord } from '../models/order.model.js';
 import type { StoredLine } from '../repository/order.repository.js';
 import type { OrderDeps } from './order-deps.js';
@@ -65,7 +66,7 @@ async function payAfterRelease(
     return null;
   }
   const missed = lines.filter((line) => heldUnits(line) < line.qty).map((line) => line.sku);
-  console.warn(
+  getLogger().warn(
     `order ${found.orderId} was paid after ${found.status}; ` +
       (missed.length === 0
         ? 'stock was taken again'
@@ -118,7 +119,7 @@ async function releaseUnits(deps: OrderDeps, lines: HeldLine[]): Promise<void> {
     }
     const outcome = await deps.release(line.sku, units);
     if (outcome !== 'ok') {
-      console.error(`release of ${units} x ${line.sku} returned ${outcome}`);
+      getLogger().error(`release of ${units} x ${line.sku} returned ${outcome}`);
     }
   }
 }

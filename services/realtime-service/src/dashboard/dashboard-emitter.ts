@@ -1,3 +1,4 @@
+import { getLogger } from '@composable/logger';
 import { ADMIN_ROOM, SOCKET_EVENTS, type DashboardUpdate } from '@composable/shared-types';
 import type { RealtimeServer } from '../types.js';
 import type { OrderCounts, OrderWindow } from './order-window.js';
@@ -33,7 +34,7 @@ export function startDashboardEmitter(
       };
       io.to(ADMIN_ROOM).emit(SOCKET_EVENTS.dashboardUpdate, update);
     } catch (error) {
-      console.error('dashboard counts could not be read', error);
+      getLogger().error('dashboard counts could not be read', { error });
     }
   };
 
