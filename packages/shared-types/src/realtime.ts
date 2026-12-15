@@ -1,10 +1,11 @@
-import type { CartUpdatedEvent, OrderLine, StockChangeReason } from './events.js';
+import type { CartUpdatedEvent, StockChangeReason } from './events.js';
 
 // Socket.IO event names are a contract between the realtime service and browsers.
 export const SOCKET_EVENTS = {
   stockUpdated: 'stock:updated',
   cartUpdated: 'cart:updated',
-  salesOrder: 'sales:order',
+  dashboardUpdate: 'dashboard:update',
+  stockLow: 'stock:low',
   roomJoin: 'room:join',
   roomLeave: 'room:leave',
   stockResync: 'stock:resync',
@@ -23,11 +24,18 @@ export interface AdminStockUpdate extends StorefrontStockUpdate {
   reserved: number;
 }
 
-export interface SalesOrderUpdate {
-  orderId: string;
-  lines: OrderLine[];
-  amountTotal: number;
-  currency: string;
+// Counts of paid orders in the trailing windows. Sent at most once per emit interval to the admin room.
+export interface DashboardUpdate {
+  ordersLastMinute: number;
+  ordersLastHour: number;
+  occurredAt: string;
+}
+
+// Sent when a SKU's available units fall below the configured threshold.
+export interface StockLowAlert {
+  sku: string;
+  available: number;
+  threshold: number;
   occurredAt: string;
 }
 
@@ -48,7 +56,8 @@ export type ResyncResult =
 export interface ServerToClientEvents {
   [SOCKET_EVENTS.stockUpdated]: (update: StorefrontStockUpdate) => void;
   [SOCKET_EVENTS.cartUpdated]: (update: CartUpdate) => void;
-  [SOCKET_EVENTS.salesOrder]: (update: SalesOrderUpdate) => void;
+  [SOCKET_EVENTS.dashboardUpdate]: (update: DashboardUpdate) => void;
+  [SOCKET_EVENTS.stockLow]: (alert: StockLowAlert) => void;
 }
 
 export interface ClientToServerEvents {

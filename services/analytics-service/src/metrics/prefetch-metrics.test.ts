@@ -14,6 +14,9 @@ function input(overrides: Partial<MetricsInput>): MetricsInput {
     viewed: [],
     hitKeys: [],
     hits: { count: 0, totalMs: 0 },
+    daily: [],
+    pairs: [],
+    issuedBySlug: [],
     misses: { count: 0, totalMs: 0 },
     ...overrides,
   };

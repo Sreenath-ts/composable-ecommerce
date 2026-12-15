@@ -17,6 +17,9 @@ export function buildRoutes(config: GatewayEnv): GatewayRoute[] {
     { prefix: '/api/catalog', target: config.SERVICE_URL_CATALOG, access: 'public' },
     { prefix: '/api/cart', target: config.SERVICE_URL_CART, access: 'user' },
     { prefix: '/api/orders', target: config.SERVICE_URL_ORDER, access: 'user' },
+    // Admin-only: stock list and on-hand edits. The inventory service trusts the gateway's role check.
+    { prefix: '/api/inventory', target: config.SERVICE_URL_INVENTORY, access: 'admin' },
+    { prefix: '/api/admin/sales', target: config.SERVICE_URL_ORDER, access: 'admin' },
     // Ops-only aggregate; listed before /api/analytics because the first matching prefix wins.
     {
       prefix: '/api/analytics/prefetch-metrics',

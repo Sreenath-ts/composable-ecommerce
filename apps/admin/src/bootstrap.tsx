@@ -1,0 +1,21 @@
+import '../../../packages/ui/src/styles/shell.css';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import App from './App';
+import { StandaloneFrame } from '@composable/ui';
+
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  throw new Error('Missing #root element in index.html');
+}
+
+createRoot(rootElement).render(
+  <StrictMode>
+    <BrowserRouter>
+      <StandaloneFrame>
+        <App />
+      </StandaloneFrame>
+    </BrowserRouter>
+  </StrictMode>,
+);

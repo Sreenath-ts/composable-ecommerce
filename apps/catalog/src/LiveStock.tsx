@@ -1,8 +1,6 @@
 import { useLiveStock } from '@composable/realtime-client';
 import { Badge } from '@composable/ui';
-
-// At or below this many units, the badge warns the shopper before the item sells out.
-const LOW_STOCK_THRESHOLD = 3;
+import { stockSettings } from './stock-settings';
 
 export function LiveStock({ sku }: { sku: string }) {
   const stock = useLiveStock(sku);
@@ -13,7 +11,8 @@ export function LiveStock({ sku }: { sku: string }) {
   if (stock.available === 0) {
     return <Badge tone="danger">Out of stock</Badge>;
   }
-  if (stock.available <= LOW_STOCK_THRESHOLD) {
+  // At or below the configured units, the badge warns the shopper before the item sells out.
+  if (stock.available <= stockSettings.lowStockThreshold) {
     return <Badge tone="warning">Only {stock.available} left</Badge>;
   }
   return (

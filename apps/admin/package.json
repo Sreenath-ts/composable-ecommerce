@@ -1,0 +1,21 @@
+{
+  "name": "@composable/admin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx ../../node_modules/webpack-cli/bin/cli.js serve --mode development",
+    "build": "tsx ../../node_modules/webpack-cli/bin/cli.js build --mode production",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@composable/api-client": "*",
+    "@composable/realtime-client": "*",
+    "@composable/shared-types": "*",
+    "@composable/ui": "*",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.7",
+    "recharts": "^2.15.0"
+  }
+}

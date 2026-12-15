@@ -14,6 +14,8 @@ export type { AnalyticsClientEnv, AnalyticsEnv } from './analytics-env.js';
 export { adminSeedEnvSchema, loadAdminSeedConfig } from './admin-seed-env.js';
 export type { AdminSeedEnv } from './admin-seed-env.js';
 export { prefetchClientEnvSchema, loadPrefetchClientConfig } from './prefetch-env.js';
+export { dashboardClientEnvSchema, loadDashboardClientConfig } from './dashboard-env.js';
+export type { DashboardClientEnv } from './dashboard-env.js';
 export type { PrefetchClientEnv } from './prefetch-env.js';
 export { cartEnvSchema, loadCartConfig } from './cart-env.js';
 export type { CartEnv } from './cart-env.js';

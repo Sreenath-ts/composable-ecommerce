@@ -14,6 +14,7 @@ export const STOCK_CHANGE_REASONS = [
   'restocked',
   'sold',
   'oversold',
+  'adjusted',
 ] as const;
 
 export type StockChangeReason = (typeof STOCK_CHANGE_REASONS)[number];

@@ -60,8 +60,8 @@ export function Layout() {
               </NavLink>
             )}
             {account?.role === 'admin' && (
-              <NavLink to="/dashboard" className={navLinkClass}>
-                Dashboard
+              <NavLink to="/admin" className={navLinkClass}>
+                Admin
               </NavLink>
             )}
           </nav>

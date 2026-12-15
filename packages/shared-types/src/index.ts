@@ -34,6 +34,8 @@ export type {
   PageViewEvent,
   PrefetchHitEvent,
   PrefetchIssuedEvent,
+  DailyPrefetchPoint,
+  PredictionRow,
   PrefetchMetricsDto,
   ProductViewEvent,
 } from './analytics.js';
@@ -45,9 +47,10 @@ export type {
   AdminStockUpdate,
   CartUpdate,
   ClientToServerEvents,
+  DashboardUpdate,
   ResyncResult,
-  SalesOrderUpdate,
   ServerToClientEvents,
+  StockLowAlert,
   StockSnapshot,
   StorefrontStockUpdate,
 } from './realtime.js';

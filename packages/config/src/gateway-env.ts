@@ -20,6 +20,7 @@ export const gatewayEnvSchema = z.object({
   SERVICE_URL_CART: z.url(),
   SERVICE_URL_ORDER: z.url(),
   SERVICE_URL_ANALYTICS: z.url(),
+  SERVICE_URL_INVENTORY: z.url(),
 });
 
 export type GatewayEnv = z.output<typeof gatewayEnvSchema>;

@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@composable/api-client": "*",
     "@composable/realtime-client": "*",
     "@composable/shared-types": "*",
     "zustand": "^5.0.8"

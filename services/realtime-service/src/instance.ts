@@ -8,6 +8,8 @@ import { Server } from 'socket.io';
 import { createApp } from './app.js';
 import { startCartBridge } from './bridge/cart.bridge.js';
 import { realtimeConsumerSettings } from './bridge/consumer-settings.js';
+import { startDashboardEmitter } from './dashboard/dashboard-emitter.js';
+import { createOrderWindow } from './dashboard/order-window.js';
 import { startOrderPaidBridge } from './bridge/order-paid.bridge.js';
 import { startStockBridge } from './bridge/stock.bridge.js';
 import { socketAuth } from './socket/auth.js';
@@ -49,14 +51,20 @@ export async function startRealtimeInstance(
   });
 
   const pubsub = createPubSub(redis);
+  const orderWindow = createOrderWindow(redis);
+  const dashboard = startDashboardEmitter(io, orderWindow, {
+    intervalMs: config.REALTIME_DASHBOARD_EMIT_MS,
+    now: () => Date.now(),
+  });
   const stockConsumer = await startStockBridge(
     redis.duplicate(),
     io,
     realtimeConsumerSettings(config, config.STREAM_STOCK),
+    config.LOW_STOCK_THRESHOLD,
   );
   const orderConsumer = await startOrderPaidBridge(
     redis.duplicate(),
-    io,
+    orderWindow,
     realtimeConsumerSettings(config, config.STREAM_ORDERS),
   );
   await startCartBridge(pubsub, io);
@@ -73,6 +81,7 @@ export async function startRealtimeInstance(
     port: (address as AddressInfo).port,
     async close() {
       io.close();
+      dashboard.stop();
       await stockConsumer.stop();
       await orderConsumer.stop();
       pubsub.close();

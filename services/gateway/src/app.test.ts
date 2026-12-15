@@ -41,6 +41,7 @@ function baseConfig(upstreamUrl: string, overrides: Partial<GatewayEnv> = {}): G
     SERVICE_URL_CART: upstreamUrl,
     SERVICE_URL_ORDER: upstreamUrl,
     SERVICE_URL_ANALYTICS: upstreamUrl,
+    SERVICE_URL_INVENTORY: upstreamUrl,
     ANALYTICS_RATE_LIMIT_MAX: 1000,
     ...overrides,
   };
@@ -276,6 +277,35 @@ describe('admin-only routes', () => {
     expect(response.body.path).toBe(
       '/api/analytics/prefetch-metrics?from=2026-06-01T00:00:00.000Z',
     );
+  });
+
+  it('keeps inventory and sales admin routes closed to customers and guests', async () => {
+    const guest = await request(app).get('/api/inventory?search=tee');
+    const customer = await request(app)
+      .put('/api/inventory/TEE-BLUE-M/on-hand')
+      .set('Cookie', accessCookie('user-1'))
+      .send({ onHand: 5 });
+    const salesCustomer = await request(app)
+      .get('/api/admin/sales/heatmap')
+      .set('Cookie', accessCookie('user-1'));
+
+    expect(guest.status).toBe(401);
+    expect(customer.status).toBe(403);
+    expect(salesCustomer.status).toBe(403);
+  });
+
+  it('proxies inventory and sales requests for an admin', async () => {
+    const inventory = await request(app)
+      .get('/api/inventory?search=tee')
+      .set('Cookie', accessCookie('admin-1', JWT_SECRET, '15m', 'admin'));
+    const sales = await request(app)
+      .get('/api/admin/sales/heatmap')
+      .set('Cookie', accessCookie('admin-1', JWT_SECRET, '15m', 'admin'));
+
+    expect(inventory.status).toBe(200);
+    expect(inventory.body.path).toBe('/api/inventory?search=tee');
+    expect(sales.status).toBe(200);
+    expect(sales.body.path).toBe('/api/admin/sales/heatmap');
   });
 
   it('keeps the ordinary analytics ingest anonymous', async () => {

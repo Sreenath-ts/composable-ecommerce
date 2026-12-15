@@ -42,6 +42,8 @@ function configFor(redisUrl: string, suffix: string, consumerName: string): Real
     CONSUMER_MAX_RETRIES: '3',
     CONSUMER_CLAIM_IDLE_MS: '30000',
     CONSUMER_BLOCK_MS: '200',
+    REALTIME_DASHBOARD_EMIT_MS: '1000',
+    LOW_STOCK_THRESHOLD: '3',
   });
 }
 

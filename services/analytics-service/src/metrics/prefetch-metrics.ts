@@ -1,4 +1,11 @@
 import type { PrefetchMetricsDto } from '@composable/shared-types';
+import type { PairingRow } from '../prediction/pairing-pipeline.js';
+import {
+  dailyTrend,
+  topPredictions,
+  type DailyIssuedKey,
+  type IssuedBySlug,
+} from './prefetch-trends.js';
 
 export interface PrefetchKey {
   sessionId: string;
@@ -26,6 +33,9 @@ export interface MetricsInput {
   hitKeys: readonly PrefetchKey[];
   hits: LoadTotals;
   misses: LoadTotals;
+  daily: readonly DailyIssuedKey[];
+  pairs: readonly PairingRow[];
+  issuedBySlug: readonly IssuedBySlug[];
 }
 
 const BYTES_PER_KB = 1024;
@@ -54,6 +64,8 @@ export function computePrefetchMetrics(input: MetricsInput): PrefetchMetricsDto 
     wastedKb: kilobytes(sum(wasted, (group) => group.bytes)),
     avgHitLoadMs: average(input.hits),
     avgMissLoadMs: average(input.misses),
+    daily: dailyTrend(input.daily, input.hitKeys),
+    topPredictions: topPredictions(input.pairs, input.issuedBySlug),
   };
 }
 

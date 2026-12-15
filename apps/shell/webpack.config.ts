@@ -44,6 +44,7 @@ const config: Configuration = {
         cart: `cart@${env.REMOTE_CART_URL}/remoteEntry.js`,
         catalog: `catalog@${env.REMOTE_CATALOG_URL}/remoteEntry.js`,
         checkout: `checkout@${env.REMOTE_CHECKOUT_URL}/remoteEntry.js`,
+        admin: `admin@${env.REMOTE_ADMIN_URL}/remoteEntry.js`,
       },
       shared: {
         react: { singleton: true },
@@ -54,13 +55,14 @@ const config: Configuration = {
         // One module instance means one socket per tab, shared by the shell and every remote.
         '@composable/realtime-client': { singleton: true },
         '@composable/cart-store': { singleton: true },
+        '@composable/api-client': { singleton: true },
         '@composable/analytics-client': { singleton: true },
         zustand: { singleton: true },
         '@composable/ui': { singleton: true },
       },
     }),
-    // Absolute script paths: the shell serves nested routes such as /dashboard/analytics, and a
-    // relative "main.js" would resolve to /dashboard/main.js on a full page load.
+    // Absolute script paths: the shell serves nested routes such as /admin/live, and a
+    // relative "main.js" would resolve to /admin/main.js on a full page load.
     new HtmlWebpackPlugin({ template: './index.html', publicPath: '/' }),
     // Build-time constants: the browser has no process.env, so the shell bakes these values in.
     new webpack.DefinePlugin({

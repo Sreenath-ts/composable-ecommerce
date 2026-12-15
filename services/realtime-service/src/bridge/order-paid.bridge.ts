@@ -1,27 +1,19 @@
 import { startConsumer, type ConsumerSettings, type StreamConsumer } from '@composable/event-bus';
-import {
-  ADMIN_ROOM,
-  EVENT_NAMES,
-  SOCKET_EVENTS,
-  type OrderPaidEvent,
-} from '@composable/shared-types';
+import { EVENT_NAMES, type OrderPaidEvent } from '@composable/shared-types';
 import type { Redis } from 'ioredis';
+import type { OrderWindow } from '../dashboard/order-window.js';
 import { orderPaidSchema } from '../events/event-schemas.js';
-import { toSalesOrderUpdate } from '../events/payloads.js';
-import type { RealtimeServer } from '../types.js';
 
+// Browsers get counts from the dashboard emitter, not one message per sale, so a burst cannot flood them.
 export function startOrderPaidBridge(
   connection: Redis,
-  io: RealtimeServer,
+  window: OrderWindow,
   settings: ConsumerSettings,
 ): Promise<StreamConsumer> {
   return startConsumer(connection, settings, {
     [EVENT_NAMES.orderPaid]: {
       schema: orderPaidSchema,
-      handle: (event: OrderPaidEvent) => {
-        io.to(ADMIN_ROOM).emit(SOCKET_EVENTS.salesOrder, toSalesOrderUpdate(event));
-        return Promise.resolve();
-      },
+      handle: (event: OrderPaidEvent) => window.record(event.orderId, Date.parse(event.occurredAt)),
     },
   });
 }

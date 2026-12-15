@@ -86,4 +86,25 @@ export interface PrefetchMetricsDto {
   wastedKb: number;
   avgHitLoadMs: number | null;
   avgMissLoadMs: number | null;
+  daily: DailyPrefetchPoint[];
+  topPredictions: PredictionRow[];
+}
+
+// Day is the UTC calendar date (YYYY-MM-DD) the prefetch was issued on.
+export interface DailyPrefetchPoint {
+  day: string;
+  prefetchesIssued: number;
+  prefetchHits: number;
+  hitRate: number | null;
+}
+
+// How often visitors who viewed fromSlug went on to view predictedSlug, and how many prefetches of
+// predictedSlug were issued in the same window.
+export interface PredictionRow {
+  fromSlug: string;
+  predictedSlug: string;
+  navigations: number;
+  fromViews: number;
+  followRate: number;
+  prefetchesIssued: number;
 }

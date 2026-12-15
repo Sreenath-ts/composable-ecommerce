@@ -17,10 +17,12 @@ export const envSchema = z.object({
   CART_REMOTE_PORT: portSchema,
   CATALOG_REMOTE_PORT: portSchema,
   CHECKOUT_REMOTE_PORT: portSchema,
+  ADMIN_REMOTE_PORT: portSchema,
   CATALOG_PORT: portSchema,
   REMOTE_CART_URL: z.url(),
   REMOTE_CATALOG_URL: z.url(),
   REMOTE_CHECKOUT_URL: z.url(),
+  REMOTE_ADMIN_URL: z.url(),
   SERVICE_URL_REALTIME: z.url(),
   SERVICE_URL_GATEWAY: z.url(),
 });

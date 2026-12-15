@@ -7,6 +7,7 @@ import {
   type StockChangedEvent,
 } from '@composable/shared-types';
 import type { Redis } from 'ioredis';
+import { lowStockAlert } from '../dashboard/low-stock.js';
 import { stockChangedSchema } from '../events/event-schemas.js';
 import { toAdminUpdate, toStorefrontUpdate } from '../events/payloads.js';
 import type { RealtimeServer } from '../types.js';
@@ -15,12 +16,14 @@ export function startStockBridge(
   connection: Redis,
   io: RealtimeServer,
   settings: ConsumerSettings,
+  lowStockThreshold: number,
 ): Promise<StreamConsumer> {
   return startConsumer(connection, settings, {
     [EVENT_NAMES.stockChanged]: {
       schema: stockChangedSchema,
       handle: (event: StockChangedEvent) => {
         publishStockChange(io, event);
+        publishLowStock(io, event, lowStockThreshold);
         return Promise.resolve();
       },
     },
@@ -35,4 +38,11 @@ export function publishStockChange(io: RealtimeServer, event: StockChangedEvent)
     .except(ADMIN_ROOM)
     .emit(SOCKET_EVENTS.stockUpdated, toStorefrontUpdate(event));
   io.to(ADMIN_ROOM).emit(SOCKET_EVENTS.stockUpdated, toAdminUpdate(event));
+}
+
+function publishLowStock(io: RealtimeServer, event: StockChangedEvent, threshold: number): void {
+  const alert = lowStockAlert(event, threshold);
+  if (alert !== null) {
+    io.to(ADMIN_ROOM).emit(SOCKET_EVENTS.stockLow, alert);
+  }
 }

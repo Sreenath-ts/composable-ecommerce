@@ -23,6 +23,8 @@ const orderSchema = new Schema(
     status: { type: String, required: true, enum: ORDER_STATUSES, default: 'pending' },
     razorpayOrderId: { type: String, required: true, unique: true },
     paymentId: { type: String },
+    // The sales heatmap buckets orders by this time. Orders paid before it existed fall back to updatedAt.
+    paidAt: { type: Date },
     expiresAt: { type: Date },
     // Set after order.paid is written to the stream. A retry of a failed publish checks this flag.
     paidEventPublished: { type: Boolean, default: false },

@@ -11,9 +11,14 @@ export interface PairingRow {
 
 // Pairs each product_view with the next product_view in the same session, then counts A -> B.
 // The pairs are built inside Mongo so the job never pulls raw events into Node.
-export function buildPairingPipeline(since: Date, perProduct: number): PipelineStage[] {
+export function buildPairingPipeline(
+  since: Date,
+  perProduct: number,
+  until?: Date,
+): PipelineStage[] {
+  const occurredAt = until === undefined ? { $gte: since } : { $gte: since, $lt: until };
   return [
-    { $match: { type: 'product_view', occurredAt: { $gte: since } } },
+    { $match: { type: 'product_view', occurredAt } },
     {
       $setWindowFields: {
         partitionBy: '$sessionId',

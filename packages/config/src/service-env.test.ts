@@ -43,6 +43,7 @@ const gatewayEnv = {
   SERVICE_URL_CART: 'http://localhost:4003',
   SERVICE_URL_ORDER: 'http://localhost:4005',
   SERVICE_URL_ANALYTICS: 'http://localhost:4006',
+  SERVICE_URL_INVENTORY: 'http://localhost:4004',
   ANALYTICS_RATE_LIMIT_MAX: '120',
 };
 
@@ -94,6 +95,8 @@ const realtimeEnv = {
   CONSUMER_MAX_RETRIES: '3',
   CONSUMER_CLAIM_IDLE_MS: '30000',
   CONSUMER_BLOCK_MS: '5000',
+  REALTIME_DASHBOARD_EMIT_MS: '2000',
+  LOW_STOCK_THRESHOLD: '3',
 };
 
 describe('loadRealtimeConfig', () => {

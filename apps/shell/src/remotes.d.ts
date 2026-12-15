@@ -18,3 +18,8 @@ declare module 'checkout/App' {
   const Component: import('react').ComponentType;
   export default Component;
 }
+
+declare module 'admin/App' {
+  const Component: import('react').ComponentType;
+  export default Component;
+}

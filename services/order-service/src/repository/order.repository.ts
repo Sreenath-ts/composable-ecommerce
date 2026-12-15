@@ -67,6 +67,9 @@ export function createMongooseOrderRepository(): OrderRepository {
 
     transition(orderId, from, to, paymentId, lines) {
       const set: Record<string, unknown> = { status: to };
+      if (to === 'paid') {
+        set.paidAt = new Date();
+      }
       if (paymentId !== undefined) {
         set.paymentId = paymentId;
       }

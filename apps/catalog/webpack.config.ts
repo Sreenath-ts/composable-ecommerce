@@ -5,12 +5,13 @@ import webpack from 'webpack';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
 import { loadConfig } from '@composable/config';
 import tailwindcss from '@tailwindcss/postcss';
-import { loadPrefetchClientConfig } from '@composable/config';
+import { loadDashboardClientConfig, loadPrefetchClientConfig } from '@composable/config';
 
 const appDir = path.dirname(fileURLToPath(import.meta.url));
 process.loadEnvFile(path.join(appDir, '..', '..', '.env'));
 const env = loadConfig(process.env);
 const prefetch = loadPrefetchClientConfig(process.env);
+const dashboard = loadDashboardClientConfig(process.env);
 const { ModuleFederationPlugin } = webpack.container;
 
 // The shell runs on another origin, so the browser needs permission to load this remote's entry.
@@ -53,6 +54,7 @@ const config: Configuration = {
         'react-dom': { singleton: true },
         '@composable/realtime-client': { singleton: true },
         '@composable/cart-store': { singleton: true },
+        '@composable/api-client': { singleton: true },
         '@composable/analytics-client': { singleton: true },
         zustand: { singleton: true },
         'react-router-dom': { singleton: true },
@@ -66,6 +68,7 @@ const config: Configuration = {
         probabilityThreshold: prefetch.PREFETCH_PROBABILITY_THRESHOLD,
         maxPerPage: prefetch.PREFETCH_MAX_PER_PAGE,
       }),
+      __STOCK_SETTINGS__: JSON.stringify({ lowStockThreshold: dashboard.LOW_STOCK_THRESHOLD }),
     }),
     new HtmlWebpackPlugin({ template: './index.html' }),
   ],

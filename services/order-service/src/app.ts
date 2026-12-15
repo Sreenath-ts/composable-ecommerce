@@ -3,6 +3,7 @@ import { fail } from './http/envelope.js';
 import { requireUser } from './http/identity.js';
 import { createOrderRouter } from './routes/order.router.js';
 import { createPaymentsRouter } from './routes/payments.router.js';
+import { createSalesRouter } from './routes/sales.router.js';
 import type { OrderDeps } from './services/order-deps.js';
 import { OrderError } from './services/order-errors.js';
 
@@ -15,6 +16,7 @@ export function createApp(deps: OrderDeps, signingKey: string): Express {
 
   app.use(express.json());
   app.use('/api/orders', requireUser(signingKey), createOrderRouter(deps));
+  app.use('/api/admin/sales', createSalesRouter());
 
   app.use((_req, res) => {
     res.status(404).json(fail('Route not found'));

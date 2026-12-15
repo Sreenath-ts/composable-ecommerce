@@ -1,46 +1,26 @@
-import type { ApiEnvelope, CartLine, CartViewDto } from '@composable/shared-types';
+import type { CartLine, CartViewDto } from '@composable/shared-types';
+import { createRenewingFetch, requestEnvelope, type FetchLike } from '@composable/api-client';
 import type { CartApi } from './types.js';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 // Relative URLs: the shell and every remote dev server proxy /api to the gateway on their own origin.
-export function createCartApi(fetchImpl: typeof fetch = fetch): CartApi {
-  // The access cookie lasts 15 minutes, so a long-idle tab can hit a 401 mid-session.
-  async function renewAccess(): Promise<boolean> {
-    const refreshed = await fetchImpl('/api/auth/refresh', {
-      method: 'POST',
-      credentials: 'include',
-    });
-    return refreshed.ok;
-  }
+export function createCartApi(fetchImpl: FetchLike = fetch): CartApi {
+  // Renewal of an expired access cookie lives in the shared client, so every remote behaves the same.
+  const send = createRenewingFetch(fetchImpl);
 
-  async function request<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
-    const response = await fetchImpl(path, {
-      credentials: 'include',
-      headers: JSON_HEADERS,
-      ...init,
-    });
-    if (response.status === 401 && !retried && (await renewAccess())) {
-      return request<T>(path, init, true);
+  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    const result = await requestEnvelope<T>(send, path, { headers: JSON_HEADERS, ...init });
+    if (!result.ok) {
+      throw new Error(result.error);
     }
-    const body = (await response.json()) as ApiEnvelope<T>;
-    if (!response.ok || !body.success || body.data === null) {
-      throw new Error(body.error ?? `Request failed with status ${response.status}`);
-    }
-    return body.data;
-  }
-
-  async function hasSession(): Promise<boolean> {
-    return (await fetchImpl('/api/auth/me', { credentials: 'include' })).ok;
+    return result.data;
   }
 
   return {
-    // An expired access cookie is not a sign-out: the refresh cookie can renew it once.
+    // An expired access cookie is not a sign-out: the shared client renews it before answering.
     async isSignedIn() {
-      if (await hasSession()) {
-        return true;
-      }
-      return (await renewAccess()) && (await hasSession());
+      return (await send('/api/auth/me')).ok;
     },
 
     async signIn(email, password) {
@@ -52,9 +32,7 @@ export function createCartApi(fetchImpl: typeof fetch = fetch): CartApi {
 
     async signOut() {
       // Logout answers with a null body, so it skips the envelope check; a failed call still clears local state.
-      await fetchImpl('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(
-        () => undefined,
-      );
+      await send('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
     },
 
     fetchCart() {

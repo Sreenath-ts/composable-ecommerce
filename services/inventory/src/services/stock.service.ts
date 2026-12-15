@@ -1,29 +1,19 @@
 import {
   type OrderLine,
   type OrderPaidEvent,
-  type StockChangedEvent,
   type StockChangeReason,
 } from '@composable/shared-types';
 import { ProcessedEventModel } from '../models/processed-event.model.js';
 import { StockModel, type StockRecord } from '../models/stock.model.js';
+import { announce, toView, type StockPublisher, type StockView } from './stock-announce.js';
+import { createStockAdmin, type StockAdmin } from './stock-admin.js';
 
-export interface StockPublisher {
-  publishStockChanged(event: StockChangedEvent): Promise<void>;
-}
-
-export interface StockView {
-  sku: string;
-  onHand: number;
-  reserved: number;
-  available: number;
-}
-
-type StockState = Pick<StockView, 'sku' | 'onHand' | 'reserved'>;
+export type { StockPublisher, StockView } from './stock-announce.js';
 
 export type StockOutcome =
   { status: 'ok'; stock: StockView } | { status: 'insufficient' } | { status: 'unknown' };
 
-export interface StockService {
+export interface StockService extends StockAdmin {
   get(sku: string): Promise<StockView | null>;
   reserve(sku: string, qty: number): Promise<StockOutcome>;
   release(sku: string, qty: number): Promise<StockOutcome>;
@@ -39,6 +29,8 @@ const DUPLICATE_KEY_CODE = 11000;
 // update atomically, so the availability check and the decrement cannot be separated by another request.
 export function createStockService(publisher: StockPublisher): StockService {
   return {
+    ...createStockAdmin(publisher),
+
     async get(sku) {
       const record = await StockModel.findOne({ sku }).lean();
       return record === null ? null : toView(record);
@@ -157,38 +149,6 @@ async function recordOnce(ledgerId: string): Promise<boolean> {
 async function unavailableOutcome(sku: string): Promise<StockOutcome> {
   const exists = await StockModel.exists({ sku });
   return exists === null ? { status: 'unknown' } : { status: 'insufficient' };
-}
-
-// The database change has already happened when this runs. A failed publish is logged, not thrown,
-// so a broken Redis link never reports a committed stock change as failed.
-async function announce(
-  publisher: StockPublisher,
-  state: StockState,
-  delta: number,
-  reason: StockChangeReason,
-): Promise<void> {
-  const event: StockChangedEvent = {
-    sku: state.sku,
-    onHand: state.onHand,
-    reserved: state.reserved,
-    delta,
-    reason,
-    occurredAt: new Date().toISOString(),
-  };
-  try {
-    await publisher.publishStockChanged(event);
-  } catch (error) {
-    console.error(`stock.changed for ${state.sku} was not published`, error);
-  }
-}
-
-function toView(record: StockRecord): StockView {
-  return {
-    sku: record.sku,
-    onHand: record.onHand,
-    reserved: record.reserved,
-    available: record.onHand - record.reserved,
-  };
 }
 
 function isDuplicateKey(error: unknown): boolean {

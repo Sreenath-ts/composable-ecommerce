@@ -51,6 +51,7 @@ const config: Configuration = {
         'react-dom': { singleton: true },
         '@composable/realtime-client': { singleton: true },
         '@composable/cart-store': { singleton: true },
+        '@composable/api-client': { singleton: true },
         '@composable/analytics-client': { singleton: true },
         zustand: { singleton: true },
         'react-router-dom': { singleton: true },

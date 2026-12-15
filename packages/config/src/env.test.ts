@@ -13,10 +13,12 @@ const validEnv = {
   CART_REMOTE_PORT: '3001',
   CATALOG_REMOTE_PORT: '3002',
   CHECKOUT_REMOTE_PORT: '3003',
+  ADMIN_REMOTE_PORT: '3004',
   CATALOG_PORT: '4002',
   REMOTE_CART_URL: 'http://localhost:3001',
   REMOTE_CATALOG_URL: 'http://localhost:3002',
   REMOTE_CHECKOUT_URL: 'http://localhost:3003',
+  REMOTE_ADMIN_URL: 'http://localhost:3004',
   SERVICE_URL_REALTIME: 'http://localhost:4007',
   SERVICE_URL_GATEWAY: 'http://localhost:4000',
 };
