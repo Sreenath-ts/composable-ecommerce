@@ -17,6 +17,8 @@ const config: AuthEnv = {
   JWT_EXPIRES_IN: '15m',
   REFRESH_TOKEN_TTL_DAYS: 14,
   GATEWAY_SIGNING_KEY: GATEWAY_KEY,
+  APP_ENV: 'production',
+  COOKIE_SECURE: true,
 };
 
 const app = createApp(config);

@@ -36,6 +36,7 @@ function baseConfig(upstreamUrl: string, overrides: Partial<GatewayEnv> = {}): G
     FRONTEND_ORIGIN: FRONTEND,
     RATE_LIMIT_WINDOW_MS: 60_000,
     RATE_LIMIT_MAX: 1000,
+    TRUST_PROXY_HOPS: 0,
     SERVICE_URL_AUTH: upstreamUrl,
     SERVICE_URL_CATALOG: upstreamUrl,
     SERVICE_URL_CART: upstreamUrl,
@@ -74,16 +75,17 @@ afterAll(() => {
 
 describe('health', () => {
   it('answers without a cookie and without going upstream', async () => {
-    const response = await request(app).get('/health');
+    const response = await request(app).get('/health/live');
 
     expect(response.status).toBe(200);
-    expect(response.body.data).toEqual({ status: 'ok' });
+    expect(response.body.data).toEqual({ status: 'alive' });
   });
 });
 
 describe('security headers and CORS', () => {
   it('sets helmet headers on responses', async () => {
-    const response = await request(app).get('/health');
+    // Health routes are mounted before helmet, so the check goes through a routed path instead.
+    const response = await request(app).get('/api/unknown-route');
 
     expect(response.headers['x-content-type-options']).toBe('nosniff');
     expect(response.headers['x-powered-by']).toBeUndefined();
@@ -313,5 +315,22 @@ describe('admin-only routes', () => {
 
     expect(response.status).not.toBe(401);
     expect(response.status).not.toBe(403);
+  });
+});
+
+describe('rate limits behind a proxy', () => {
+  // Nginx appends the real client to X-Forwarded-For; one trusted hop makes that address req.ip.
+  it('counts each forwarded client separately', async () => {
+    const proxied = createApp({
+      config: baseConfig(upstream.url, { RATE_LIMIT_MAX: 2, TRUST_PROXY_HOPS: 1 }),
+    });
+
+    await request(proxied).get('/api/unknown-route').set('X-Forwarded-For', '203.0.113.7');
+    await request(proxied).get('/api/unknown-route').set('X-Forwarded-For', '203.0.113.7');
+    const exhausted = await request(proxied).get('/api/unknown-route').set('X-Forwarded-For', '203.0.113.7');
+    const otherClient = await request(proxied).get('/api/unknown-route').set('X-Forwarded-For', '198.51.100.9');
+
+    expect(exhausted.status).toBe(429);
+    expect(otherClient.status).not.toBe(429);
   });
 });

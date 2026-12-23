@@ -1,7 +1,13 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { eventTtlSeconds, loadAnalyticsConfig, loadRuntimeConfig } from '@composable/config';
 import { createLogger, setActiveLogger } from '@composable/logger';
-import { closeHttpServer, installShutdown } from '@composable/service-runtime';
+import {
+  closeHttpServer,
+  configureHealth,
+  installShutdown,
+  registerHealthCheck,
+} from '@composable/service-runtime';
 import { Redis } from 'ioredis';
 import mongoose from 'mongoose';
 import { createApp } from './app.js';
@@ -21,21 +27,29 @@ import { startBulkWorker } from './worker/bulk-worker.js';
 
 const DAY_MS = 86_400_000;
 
-// Node 22 reads the root .env directly; throws if the file is missing, so copy .env.example first.
-process.loadEnvFile(fileURLToPath(new URL('../../../.env', import.meta.url)));
+// Local runs read the root .env; containers have none and receive their env from Compose.
+const envFile = fileURLToPath(new URL('../../../.env', import.meta.url));
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
 
 const runtime = loadRuntimeConfig(process.env);
+configureHealth({ timeoutMs: runtime.HEALTH_CHECK_TIMEOUT_MS });
 const logger = createLogger({ service: 'analytics', level: runtime.LOG_LEVEL });
+
+
 setActiveLogger(logger);
 
 async function main(): Promise<void> {
   const config = loadAnalyticsConfig(process.env);
   await mongoose.connect(config.MONGO_URI);
+  registerHealthCheck('mongo', () => mongoose.connection.readyState === 1);
   const model = createAnalyticsEventModel(eventTtlSeconds(config.ANALYTICS_EVENT_TTL_DAYS));
   await model.init();
 
   // Ingest and the worker share one command connection; the worker's blocking read gets its own.
   const redis = new Redis(config.REDIS_URL);
+  registerHealthCheck('redis', async () => (await redis.ping()) === 'PONG');
   const writer = createStreamWriter(redis, {
     stream: config.STREAM_ANALYTICS,
     maxLen: config.STREAM_ANALYTICS_MAXLEN,

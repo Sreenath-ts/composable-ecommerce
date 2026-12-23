@@ -1,6 +1,11 @@
 import type { AuthEnv } from '@composable/config';
 import { createLogger, type Logger } from '@composable/logger';
-import { accessLog, createErrorHandler, requestId } from '@composable/service-runtime';
+import {
+  accessLog,
+  createErrorHandler,
+  healthRouter,
+  requestId,
+} from '@composable/service-runtime';
 import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
 import { fail } from './http/envelope.js';
@@ -11,6 +16,7 @@ const silentLogger = createLogger({ service: 'auth', level: 'error', silent: tru
 export function createApp(config: AuthEnv, logger: Logger = silentLogger): Express {
   const app = express();
   app.disable('x-powered-by');
+  app.use(healthRouter());
   app.use(requestId());
   app.use(accessLog(logger));
   app.use(express.json());

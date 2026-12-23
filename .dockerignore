@@ -1,0 +1,15 @@
+# Secrets and local state never enter a build context.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+node_modules
+**/node_modules
+**/dist
+learning
+.git
+.github
+coverage
+**/coverage
+*.log

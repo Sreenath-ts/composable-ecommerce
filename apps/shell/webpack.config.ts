@@ -1,20 +1,30 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Configuration } from 'webpack';
 import webpack from 'webpack';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
-import { loadAnalyticsClientConfig, loadConfig } from '@composable/config';
+import { loadAnalyticsClientConfig, loadWebBuildConfig } from '@composable/config';
 import tailwindcss from '@tailwindcss/postcss';
 
 const appDir = path.dirname(fileURLToPath(import.meta.url));
-process.loadEnvFile(path.join(appDir, '..', '..', '.env'));
-const env = loadConfig(process.env);
+const envFile = path.join(appDir, '..', '..', '.env');
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
+const env = loadWebBuildConfig(process.env);
 const analytics = loadAnalyticsClientConfig(process.env);
 const { ModuleFederationPlugin } = webpack.container;
 
 const config: Configuration = {
   entry: './src/index.ts',
-  output: { path: path.join(appDir, 'dist'), publicPath: 'auto', clean: true },
+  output: {
+    path: path.join(appDir, 'dist'),
+    publicPath: 'auto',
+    clean: true,
+    filename: '[name].[contenthash:8].js',
+    chunkFilename: '[name].[contenthash:8].js',
+  },
   // Shared TypeScript sources import "./x.js" (NodeNext style); webpack must map that to x.ts.
   resolve: {
     extensions: ['.tsx', '.ts', '.js'],

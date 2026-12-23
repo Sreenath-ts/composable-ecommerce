@@ -49,6 +49,7 @@ describe.skipIf(REDIS_URL === undefined)('rate limit with Redis', () => {
       FRONTEND_ORIGIN: 'http://localhost:3000',
       RATE_LIMIT_WINDOW_MS: 60_000,
       RATE_LIMIT_MAX: LIMIT,
+      TRUST_PROXY_HOPS: 0,
       SERVICE_URL_AUTH: upstreamUrl,
       SERVICE_URL_CATALOG: upstreamUrl,
       SERVICE_URL_CART: upstreamUrl,

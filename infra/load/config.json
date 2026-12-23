@@ -1,0 +1,17 @@
+{
+  "baseUrl": "http://localhost:8080",
+  "thresholds": {
+    "httpP95Ms": 500,
+    "checkoutP95Ms": 2000,
+    "httpFailureRate": 0.01
+  },
+  "browse": { "vus": 20, "duration": "1m" },
+  "cart": { "vus": 10, "duration": "1m" },
+  "checkout": { "vus": 2, "duration": "1m" },
+  "socket": {
+    "clients": 200,
+    "durationSeconds": 60,
+    "deliveryWaitMs": 2000,
+    "skus": ["LOADTEST-TEE-M", "LOADTEST-CAP-RED"]
+  }
+}

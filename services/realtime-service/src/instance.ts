@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { RealtimeEnv } from '@composable/config';
 import { createPubSub } from '@composable/event-bus';
+import { registerHealthCheck } from '@composable/service-runtime';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Redis } from 'ioredis';
 import { Server } from 'socket.io';
@@ -30,6 +31,7 @@ export async function startRealtimeInstance(
 ): Promise<RealtimeInstance> {
   // Commands and the adapter's publisher share one connection. Each blocking reader needs its own.
   const redis = new Redis(config.REDIS_URL);
+  registerHealthCheck('redis', async () => (await redis.ping()) === 'PONG');
   const adapterSubscriber = redis.duplicate();
   const httpServer = createServer(createApp());
 

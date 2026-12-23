@@ -1,7 +1,13 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadInventoryConfig, loadRuntimeConfig } from '@composable/config';
 import { createLogger, setActiveLogger } from '@composable/logger';
-import { closeHttpServer, installShutdown } from '@composable/service-runtime';
+import {
+  closeHttpServer,
+  configureHealth,
+  installShutdown,
+  registerHealthCheck,
+} from '@composable/service-runtime';
 import { Redis } from 'ioredis';
 import mongoose from 'mongoose';
 import { createApp } from './app.js';
@@ -11,20 +17,28 @@ import { ProcessedEventModel } from './models/processed-event.model.js';
 import { StockModel } from './models/stock.model.js';
 import { createStockService } from './services/stock.service.js';
 
-// Node 22 reads the root .env directly; throws if the file is missing, so copy .env.example first.
-process.loadEnvFile(fileURLToPath(new URL('../../../.env', import.meta.url)));
+// Local runs read the root .env; containers have none and receive their env from Compose.
+const envFile = fileURLToPath(new URL('../../../.env', import.meta.url));
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
 
 const runtime = loadRuntimeConfig(process.env);
+configureHealth({ timeoutMs: runtime.HEALTH_CHECK_TIMEOUT_MS });
 const logger = createLogger({ service: 'inventory', level: runtime.LOG_LEVEL });
+
+
 setActiveLogger(logger);
 
 async function main(): Promise<void> {
   const config = loadInventoryConfig(process.env);
   await mongoose.connect(config.MONGO_URI);
+  registerHealthCheck('mongo', () => mongoose.connection.readyState === 1);
   await Promise.all([StockModel.init(), ProcessedEventModel.init()]);
 
   // Commands use the main connection; the blocking consumer read gets its own.
   const redis = new Redis(config.REDIS_URL);
+  registerHealthCheck('redis', async () => (await redis.ping()) === 'PONG');
   const publisher = createStockPublisher(redis, {
     stream: config.STREAM_STOCK,
     maxLen: config.STREAM_MAXLEN,

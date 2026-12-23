@@ -1,0 +1,224 @@
+# Production stack for one EC2 host. Interpolation values come from /opt/composable/compose.env
+# (ports, release SHA, GHCR owner, public domain). Secrets come from per-service env files only.
+name: composable
+
+x-backend-logging: &backend-logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+x-node-healthcheck: &node-healthcheck-interval
+  interval: 15s
+  timeout: 3s
+  retries: 3
+  start_period: 20s
+
+services:
+  gateway:
+    image: ghcr.io/${GHCR_OWNER}/composable-gateway:${RELEASE_SHA}
+    restart: unless-stopped
+    mem_limit: 160m
+    env_file: ${COMPOSABLE_ENV_DIR}/gateway.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=96
+      REDIS_URL: redis://redis:6379
+      TRUST_PROXY_HOPS: 1
+      SERVICE_URL_AUTH: http://auth:${AUTH_PORT}
+      SERVICE_URL_CATALOG: http://catalog:${CATALOG_PORT}
+      SERVICE_URL_CART: http://cart:${CART_PORT}
+      SERVICE_URL_ORDER: http://order-service:${ORDER_PORT}
+      SERVICE_URL_INVENTORY: http://inventory:${INVENTORY_PORT}
+      SERVICE_URL_ANALYTICS: http://analytics-service:${ANALYTICS_PORT}
+    healthcheck:
+      <<: *node-healthcheck-interval
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:${GATEWAY_PORT}/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    logging: *backend-logging
+
+  auth:
+    image: ghcr.io/${GHCR_OWNER}/composable-auth:${RELEASE_SHA}
+    restart: unless-stopped
+    mem_limit: 128m
+    env_file: ${COMPOSABLE_ENV_DIR}/auth.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+    healthcheck:
+      <<: *node-healthcheck-interval
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:${AUTH_PORT}/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    logging: *backend-logging
+
+  catalog:
+    image: ghcr.io/${GHCR_OWNER}/composable-catalog:${RELEASE_SHA}
+    restart: unless-stopped
+    mem_limit: 128m
+    env_file: ${COMPOSABLE_ENV_DIR}/catalog.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+    healthcheck:
+      <<: *node-healthcheck-interval
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:${CATALOG_PORT}/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    logging: *backend-logging
+
+  cart:
+    image: ghcr.io/${GHCR_OWNER}/composable-cart:${RELEASE_SHA}
+    restart: unless-stopped
+    mem_limit: 128m
+    env_file: ${COMPOSABLE_ENV_DIR}/cart.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+      REDIS_URL: redis://redis:6379
+      SERVICE_URL_CATALOG: http://catalog:${CATALOG_PORT}
+    healthcheck:
+      <<: *node-healthcheck-interval
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:${CART_PORT}/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    logging: *backend-logging
+
+  inventory:
+    image: ghcr.io/${GHCR_OWNER}/composable-inventory:${RELEASE_SHA}
+    restart: unless-stopped
+    mem_limit: 128m
+    env_file: ${COMPOSABLE_ENV_DIR}/inventory.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+      REDIS_URL: redis://redis:6379
+    healthcheck:
+      <<: *node-healthcheck-interval
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:${INVENTORY_PORT}/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    logging: *backend-logging
+
+  order-service:
+    image: ghcr.io/${GHCR_OWNER}/composable-order-service:${RELEASE_SHA}
+    restart: unless-stopped
+    mem_limit: 128m
+    env_file: ${COMPOSABLE_ENV_DIR}/order-service.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+      REDIS_URL: redis://redis:6379
+      SERVICE_URL_CART: http://cart:${CART_PORT}
+      SERVICE_URL_CATALOG: http://catalog:${CATALOG_PORT}
+      SERVICE_URL_INVENTORY: http://inventory:${INVENTORY_PORT}
+    healthcheck:
+      <<: *node-healthcheck-interval
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:${ORDER_PORT}/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    logging: *backend-logging
+
+  analytics-service:
+    image: ghcr.io/${GHCR_OWNER}/composable-analytics-service:${RELEASE_SHA}
+    restart: unless-stopped
+    mem_limit: 160m
+    env_file: ${COMPOSABLE_ENV_DIR}/analytics-service.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=96
+      REDIS_URL: redis://redis:6379
+      SERVICE_URL_CATALOG: http://catalog:${CATALOG_PORT}
+    healthcheck:
+      <<: *node-healthcheck-interval
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:${ANALYTICS_PORT}/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    logging: *backend-logging
+
+  realtime-1:
+    image: ghcr.io/${GHCR_OWNER}/composable-realtime-service:${RELEASE_SHA}
+    restart: unless-stopped
+    mem_limit: 128m
+    env_file: ${COMPOSABLE_ENV_DIR}/realtime.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+      REDIS_URL: redis://redis:6379
+      SERVICE_URL_INVENTORY: http://inventory:${INVENTORY_PORT}
+      REALTIME_CONSUMER_NAME: realtime-1
+    healthcheck:
+      <<: *node-healthcheck-interval
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:${REALTIME_PORT}/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    logging: *backend-logging
+
+  realtime-2:
+    image: ghcr.io/${GHCR_OWNER}/composable-realtime-service:${RELEASE_SHA}
+    restart: unless-stopped
+    mem_limit: 128m
+    env_file: ${COMPOSABLE_ENV_DIR}/realtime.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+      REDIS_URL: redis://redis:6379
+      SERVICE_URL_INVENTORY: http://inventory:${INVENTORY_PORT}
+      REALTIME_CONSUMER_NAME: realtime-2
+    healthcheck:
+      <<: *node-healthcheck-interval
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:${REALTIME_PORT}/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    logging: *backend-logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    mem_limit: 192m
+    command:
+      - redis-server
+      - --appendonly
+      - 'yes'
+      - --save
+      - ''
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    logging: *backend-logging
+
+  nginx:
+    image: ghcr.io/${GHCR_OWNER}/composable-edge:${RELEASE_SHA}
+    restart: unless-stopped
+    mem_limit: 64m
+    ports:
+      - '80:8080'
+      - '443:8443'
+    environment:
+      NGINX_ENVSUBST_FILTER: '^(GATEWAY_|REALTIME_|SERVER_)'
+      SERVER_NAME: ${PUBLIC_DOMAIN}
+      GATEWAY_HOST: gateway
+      GATEWAY_PORT: ${GATEWAY_PORT}
+      REALTIME_1_HOST: realtime-1
+      REALTIME_1_PORT: ${REALTIME_PORT}
+      REALTIME_2_HOST: realtime-2
+      REALTIME_2_PORT: ${REALTIME_PORT}
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '-', 'http://127.0.0.1:8080/healthz']
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      - gateway
+      - realtime-1
+      - realtime-2
+    logging: *backend-logging
+
+volumes:
+  redis-data:

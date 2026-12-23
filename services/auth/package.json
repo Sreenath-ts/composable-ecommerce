@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "seed:admin": "tsx src/seed/seed-admin.ts"
+    "seed:admin": "tsx src/seed/seed-admin.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --conditions=compiled dist/server.js"
   },
   "dependencies": {
     "@composable/config": "*",

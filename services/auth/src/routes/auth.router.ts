@@ -57,7 +57,7 @@ export function createAuthRouter(config: AuthEnv): Router {
     }
 
     const session = await issueSession(user._id.toString(), user.role, config);
-    setSessionCookies(res, session);
+    setSessionCookies(res, session, config.COOKIE_SECURE);
     res.json(ok({ id: session.userId, email: user.email, role: session.role }));
   });
 
@@ -66,12 +66,12 @@ export function createAuthRouter(config: AuthEnv): Router {
     const session =
       typeof presented === 'string' ? await rotateRefreshToken(presented, config) : null;
     if (!session) {
-      clearSessionCookies(res);
+      clearSessionCookies(res, config.COOKIE_SECURE);
       res.status(401).json(fail('Session expired, please sign in again'));
       return;
     }
 
-    setSessionCookies(res, session);
+    setSessionCookies(res, session, config.COOKIE_SECURE);
     res.json(ok({ id: session.userId, role: session.role }));
   });
 
@@ -80,7 +80,7 @@ export function createAuthRouter(config: AuthEnv): Router {
     if (typeof presented === 'string') {
       await revokeRefreshToken(presented);
     }
-    clearSessionCookies(res);
+    clearSessionCookies(res, config.COOKIE_SECURE);
     res.json(ok(null));
   });
 

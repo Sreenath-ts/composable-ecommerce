@@ -30,3 +30,6 @@ export type { RealtimeEnv } from './realtime-env.js';
 export { runtimeEnvSchema, loadRuntimeConfig } from './runtime-env.js';
 export type { RuntimeEnv } from './runtime-env.js';
 export type { EnvSource } from './parse-env.js';
+export { webBuildEnvSchema, loadWebBuildConfig } from './web-build-env.js';
+export { catalogEnvSchema, loadCatalogConfig } from './catalog-env.js';
+export type { CatalogEnv } from './catalog-env.js';

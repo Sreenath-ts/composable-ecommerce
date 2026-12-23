@@ -1,0 +1,219 @@
+# Local verification of the production images. Builds them from source, uses a local standalone
+# MongoDB with isolated test data, and serves plain HTTP. Nothing here needs Atlas, DuckDNS or
+# Let's Encrypt. Run with: docker compose -p composable --env-file ../.env -f docker-compose.prod.yml -f docker-compose.local-prod.yml up -d --build
+name: composable
+
+x-local-build: &local-build
+  context: ..
+  dockerfile: infra/docker/backend.Dockerfile
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    mem_limit: 512m
+    command: ['mongod', '--wiredTigerCacheSizeGB', '0.25']
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  gateway:
+    env_file: !override
+      - ../.env
+    build:
+      <<: *local-build
+      args:
+        SERVICE: gateway
+    image: composable-local/gateway:latest
+    environment:
+      NODE_OPTIONS: --max-old-space-size=96
+      RATE_LIMIT_MAX: ${LOADTEST_RATE_LIMIT_MAX:-${RATE_LIMIT_MAX}}
+      REDIS_URL: redis://redis:6379
+      SERVICE_URL_AUTH: http://auth:${AUTH_PORT}
+      SERVICE_URL_CATALOG: http://catalog:${CATALOG_PORT}
+      SERVICE_URL_CART: http://cart:${CART_PORT}
+      SERVICE_URL_ORDER: http://order-service:${ORDER_PORT}
+      SERVICE_URL_INVENTORY: http://inventory:${INVENTORY_PORT}
+      SERVICE_URL_ANALYTICS: http://analytics-service:${ANALYTICS_PORT}
+
+  auth:
+    env_file: !override
+      - ../.env
+    build:
+      <<: *local-build
+      args:
+        SERVICE: auth
+    image: composable-local/auth:latest
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+      APP_ENV: development
+      COOKIE_SECURE: "false"
+      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/auth_test?authSource=admin
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  catalog:
+    env_file: !override
+      - ../.env
+    build:
+      <<: *local-build
+      args:
+        SERVICE: catalog
+    image: composable-local/catalog:latest
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/catalog_test?authSource=admin
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  cart:
+    env_file: !override
+      - ../.env
+    build:
+      <<: *local-build
+      args:
+        SERVICE: cart
+    image: composable-local/cart:latest
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/cart_test?authSource=admin
+      REDIS_URL: redis://redis:6379
+      SERVICE_URL_CATALOG: http://catalog:${CATALOG_PORT}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  inventory:
+    env_file: !override
+      - ../.env
+    build:
+      <<: *local-build
+      args:
+        SERVICE: inventory
+    image: composable-local/inventory:latest
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/inventory_test?authSource=admin
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  order-service:
+    env_file: !override
+      - ../.env
+    build:
+      <<: *local-build
+      args:
+        SERVICE: order-service
+    image: composable-local/order-service:latest
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/orders_test?authSource=admin
+      REDIS_URL: redis://redis:6379
+      SERVICE_URL_CART: http://cart:${CART_PORT}
+      SERVICE_URL_CATALOG: http://catalog:${CATALOG_PORT}
+      SERVICE_URL_INVENTORY: http://inventory:${INVENTORY_PORT}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  analytics-service:
+    env_file: !override
+      - ../.env
+    build:
+      <<: *local-build
+      args:
+        SERVICE: analytics-service
+    image: composable-local/analytics-service:latest
+    environment:
+      NODE_OPTIONS: --max-old-space-size=96
+      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/analytics_test?authSource=admin
+      REDIS_URL: redis://redis:6379
+      SERVICE_URL_ANALYTICS: http://analytics-service:${ANALYTICS_PORT}
+      SERVICE_URL_CATALOG: http://catalog:${CATALOG_PORT}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  realtime-1:
+    env_file: !override
+      - ../.env
+    build:
+      <<: *local-build
+      args:
+        SERVICE: realtime-service
+    image: composable-local/realtime-service:latest
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+      REDIS_URL: redis://redis:6379
+      SERVICE_URL_INVENTORY: http://inventory:${INVENTORY_PORT}
+      REALTIME_CONSUMER_NAME: realtime-1
+
+  realtime-2:
+    env_file: !override
+      - ../.env
+    build:
+      <<: *local-build
+      args:
+        SERVICE: realtime-service
+    image: composable-local/realtime-service:latest
+    environment:
+      NODE_OPTIONS: --max-old-space-size=80
+      REDIS_URL: redis://redis:6379
+      SERVICE_URL_INVENTORY: http://inventory:${INVENTORY_PORT}
+      REALTIME_CONSUMER_NAME: realtime-2
+
+  nginx:
+    image: composable-local/edge:latest
+    build:
+      context: ..
+      dockerfile: infra/docker/edge.Dockerfile
+      args:
+        SHELL_PORT: ${SHELL_PORT}
+        CART_REMOTE_PORT: ${CART_REMOTE_PORT}
+        CATALOG_REMOTE_PORT: ${CATALOG_REMOTE_PORT}
+        CHECKOUT_REMOTE_PORT: ${CHECKOUT_REMOTE_PORT}
+        ADMIN_REMOTE_PORT: ${ADMIN_REMOTE_PORT}
+        REMOTE_CART_URL: /remotes/cart
+        REMOTE_CATALOG_URL: /remotes/catalog
+        REMOTE_CHECKOUT_URL: /remotes/checkout
+        REMOTE_ADMIN_URL: /remotes/admin
+        SERVICE_URL_REALTIME: http://localhost:${REALTIME_PORT}
+        SERVICE_URL_GATEWAY: http://localhost:${GATEWAY_PORT}
+        ADMIN_METRICS_REFRESH_MS: ${ADMIN_METRICS_REFRESH_MS}
+        LOW_STOCK_THRESHOLD: ${LOW_STOCK_THRESHOLD}
+        PREFETCH_HOVER_DELAY_MS: ${PREFETCH_HOVER_DELAY_MS}
+        PREFETCH_PROBABILITY_THRESHOLD: ${PREFETCH_PROBABILITY_THRESHOLD}
+        PREFETCH_MAX_PER_PAGE: ${PREFETCH_MAX_PER_PAGE}
+        ANALYTICS_BATCH_SIZE: ${ANALYTICS_BATCH_SIZE}
+        ANALYTICS_FLUSH_INTERVAL_MS: ${ANALYTICS_FLUSH_INTERVAL_MS}
+        ANALYTICS_MAX_BUFFERED_EVENTS: ${ANALYTICS_MAX_BUFFERED_EVENTS}
+        ANALYTICS_RETRY_BACKOFF_MS: ${ANALYTICS_RETRY_BACKOFF_MS}
+        ANALYTICS_SESSION_IDLE_MS: ${ANALYTICS_SESSION_IDLE_MS}
+    ports: !override
+      - '8080:8080'
+    volumes: !override
+      - ./nginx/templates-local:/etc/nginx/templates:ro
+    environment:
+      NGINX_ENVSUBST_FILTER: '^(GATEWAY_|REALTIME_|SERVER_)'
+      SERVER_NAME: localhost
+      GATEWAY_HOST: gateway
+      GATEWAY_PORT: ${GATEWAY_PORT}
+      REALTIME_1_HOST: realtime-1
+      REALTIME_1_PORT: ${REALTIME_PORT}
+      REALTIME_2_HOST: realtime-2
+      REALTIME_2_PORT: ${REALTIME_PORT}
+
+volumes:
+  mongo-data:

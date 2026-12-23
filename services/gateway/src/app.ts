@@ -1,13 +1,18 @@
 import type { GatewayEnv } from '@composable/config';
 import { createLogger, type Logger } from '@composable/logger';
-import { accessLog, createErrorHandler, requestId } from '@composable/service-runtime';
+import {
+  accessLog,
+  createErrorHandler,
+  healthRouter,
+  requestId,
+} from '@composable/service-runtime';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import { rateLimit, type Store } from 'express-rate-limit';
 import helmet from 'helmet';
 import { buildRoutes } from './config/routes.js';
-import { ok, fail } from './http/envelope.js';
+import { fail } from './http/envelope.js';
 import { authenticate, stripForgedIdentity } from './middleware/identity.js';
 import { createProxyHandler } from './proxy/proxy.js';
 
@@ -30,13 +35,10 @@ export function createApp({
 }: GatewayOptions): Express {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', config.TRUST_PROXY_HOPS);
+  app.use(healthRouter());
 
   app.use(helmet());
-
-  // Health is checked before rate limiting and auth so load balancers never get throttled.
-  app.get('/health', (_req, res) => {
-    res.json(ok({ status: 'ok' }));
-  });
 
   app.use(cors({ origin: config.FRONTEND_ORIGIN, credentials: true }));
   app.use(cookieParser());

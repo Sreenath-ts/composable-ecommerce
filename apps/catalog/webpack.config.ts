@@ -1,15 +1,19 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Configuration } from 'webpack';
 import webpack from 'webpack';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
-import { loadConfig } from '@composable/config';
+import { loadWebBuildConfig } from '@composable/config';
 import tailwindcss from '@tailwindcss/postcss';
 import { loadDashboardClientConfig, loadPrefetchClientConfig } from '@composable/config';
 
 const appDir = path.dirname(fileURLToPath(import.meta.url));
-process.loadEnvFile(path.join(appDir, '..', '..', '.env'));
-const env = loadConfig(process.env);
+const envFile = path.join(appDir, '..', '..', '.env');
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
+const env = loadWebBuildConfig(process.env);
 const prefetch = loadPrefetchClientConfig(process.env);
 const dashboard = loadDashboardClientConfig(process.env);
 const { ModuleFederationPlugin } = webpack.container;
@@ -22,7 +26,13 @@ const remoteEntryHeaders = {
 
 const config: Configuration = {
   entry: './src/index.ts',
-  output: { path: path.join(appDir, 'dist'), publicPath: 'auto', clean: true },
+  output: {
+    path: path.join(appDir, 'dist'),
+    publicPath: 'auto',
+    clean: true,
+    filename: '[name].[contenthash:8].js',
+    chunkFilename: '[name].[contenthash:8].js',
+  },
   resolve: {
     extensions: ['.tsx', '.ts', '.js'],
     extensionAlias: { '.js': ['.ts', '.tsx', '.js'] },

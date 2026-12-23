@@ -1,5 +1,10 @@
 import { createLogger, type Logger } from '@composable/logger';
-import { accessLog, createErrorHandler, requestId } from '@composable/service-runtime';
+import {
+  accessLog,
+  createErrorHandler,
+  healthRouter,
+  requestId,
+} from '@composable/service-runtime';
 import express, { type Express, type Router } from 'express';
 import { fail } from './http/envelope.js';
 
@@ -14,6 +19,7 @@ const silentLogger = createLogger({ service: 'analytics', level: 'error', silent
 export function createApp({ routers, maxBodyBytes, logger = silentLogger }: AppOptions): Express {
   const app = express();
   app.disable('x-powered-by');
+  app.use(healthRouter());
   app.use(requestId());
   app.use(accessLog(logger));
   app.use(express.json({ limit: maxBodyBytes }));

@@ -1,14 +1,21 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadRealtimeConfig, loadRuntimeConfig } from '@composable/config';
 import { createLogger, setActiveLogger } from '@composable/logger';
-import { installShutdown } from '@composable/service-runtime';
+import { configureHealth, installShutdown } from '@composable/service-runtime';
 import { startRealtimeInstance } from './instance.js';
 
-// Node 22 reads the root .env directly; throws if the file is missing, so copy .env.example first.
-process.loadEnvFile(fileURLToPath(new URL('../../../.env', import.meta.url)));
+// Local runs read the root .env; containers have none and receive their env from Compose.
+const envFile = fileURLToPath(new URL('../../../.env', import.meta.url));
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
 
 const runtime = loadRuntimeConfig(process.env);
+configureHealth({ timeoutMs: runtime.HEALTH_CHECK_TIMEOUT_MS });
 const logger = createLogger({ service: 'realtime', level: runtime.LOG_LEVEL });
+
+
 setActiveLogger(logger);
 
 async function main(): Promise<void> {

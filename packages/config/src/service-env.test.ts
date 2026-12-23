@@ -135,3 +135,22 @@ describe('loadInventoryConfig', () => {
     );
   });
 });
+
+describe('auth cookie security setting', () => {
+  it('keeps cookies Secure when COOKIE_SECURE is not set', () => {
+    const config = loadAuthConfig(authEnv);
+
+    expect(config.COOKIE_SECURE).toBe(true);
+    expect(config.APP_ENV).toBe('production');
+  });
+
+  it('refuses non-Secure cookies outside development', () => {
+    expect(() => loadAuthConfig({ ...authEnv, COOKIE_SECURE: 'false' })).toThrow(/COOKIE_SECURE/);
+  });
+
+  it('allows non-Secure cookies in development', () => {
+    const config = loadAuthConfig({ ...authEnv, APP_ENV: 'development', COOKIE_SECURE: 'false' });
+
+    expect(config.COOKIE_SECURE).toBe(false);
+  });
+});

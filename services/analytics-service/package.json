@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "seed:analytics": "tsx src/seed/seed-analytics.ts"
+    "seed:analytics": "tsx src/seed/seed-analytics.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --conditions=compiled dist/server.js"
   },
   "dependencies": {
     "@composable/config": "*",
