@@ -134,7 +134,6 @@ jobs:
     environment: production
     permissions:
       contents: read
-      id-token: write
     env:
       SSH_HOST: ${{ secrets.EC2_HOST }}
       SSH_USER: ${{ vars.EC2_USER }}
@@ -156,11 +155,12 @@ jobs:
           printf '%s\n' "$EC2_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
-      # OIDC gives short-lived credentials. The role trusts only this repository, the production environment and main.
+      # Long-lived IAM user key, stored as a production environment secret so only approved production jobs can read it.
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ vars.AWS_REGION }}
 
       # The rule is tagged with the run ID so a stale rule can be traced. Only this rule is removed afterwards.
